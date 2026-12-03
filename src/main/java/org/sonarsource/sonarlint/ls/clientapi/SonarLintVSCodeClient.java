@@ -83,6 +83,7 @@ import org.sonarsource.sonarlint.core.rpc.protocol.client.issue.IssueDetailsDto;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.issue.RaisedFindingDto;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.issue.RaisedIssueDto;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.issue.ShowIssueParams;
+import org.sonarsource.sonarlint.core.rpc.protocol.client.language.LanguageEnablementTrigger;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.log.LogParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.message.ShowMessageRequestResponse;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.message.ShowSoonUnsupportedMessageParams;
@@ -689,6 +690,11 @@ public class SonarLintVSCodeClient implements SonarLintRpcClientDelegate {
   @Override
   public void promoteExtraEnabledLanguagesInConnectedMode(String configurationScopeId, Set<Language> languagesToPromote) {
     promotionalNotifications.promoteExtraEnabledLanguagesInConnectedMode(languagesToPromote);
+  }
+
+  @Override
+  public void suggestEnablingLanguages(String configurationScopeId, Set<Language> languages, LanguageEnablementTrigger trigger) {
+    promotionalNotifications.suggestEnablingLanguages(configurationScopeId, languages, trigger);
   }
 
   @Override

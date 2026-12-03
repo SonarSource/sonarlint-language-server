@@ -87,6 +87,16 @@ public class EnabledLanguages {
     return CONNECTED_ADDITIONAL_LANGUAGES;
   }
 
+  /**
+   * Languages checked until the user chooses otherwise. Secrets is always included. Text is included when this IDE
+   * offers it in standalone mode.
+   */
+  public static Set<Language> defaultEnabledLanguages() {
+    var defaults = EnumSet.of(Language.SECRETS, Language.TEXT);
+    defaults.retainAll(STANDALONE_LANGUAGES);
+    return Set.copyOf(defaults);
+  }
+
   public Set<Path> getEmbeddedPluginsPaths() {
     return Set.copyOf(analyzers);
   }
