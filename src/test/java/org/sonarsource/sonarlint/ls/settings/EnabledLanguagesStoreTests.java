@@ -22,6 +22,7 @@ package org.sonarsource.sonarlint.ls.settings;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -131,6 +132,33 @@ class EnabledLanguagesStoreTests {
     store.save(EnumSet.of(Language.PYTHON));
 
     assertThat(store.resolveFromInitialization(null)).containsExactly(Language.PYTHON);
+  }
+
+  @Test
+  void blankAndNullNamesAreSkipped() {
+    assertThat(EnabledLanguagesStore.parse(Arrays.asList("JAVA", null, "  ", "PYTHON"), log))
+      .containsExactlyInAnyOrder(Language.JAVA, Language.PYTHON);
+  }
+
+  @Test
+  void resolveUserHomeUsesTheOverride() {
+    var previous = SettingsManager.getSonarLintUserHomeOverride();
+    try {
+      SettingsManager.setSonarLintUserHomeOverride(home);
+      assertThat(EnabledLanguagesStore.resolveUserHome()).isEqualTo(home);
+    } finally {
+      SettingsManager.setSonarLintUserHomeOverride(previous);
+    }
+  }
+
+  @Test
+  void saveFailureIsLoggedWhenTheHomeIsNotADirectory() throws IOException {
+    var blockingFile = Files.createFile(home.resolve("not-a-directory"));
+    var broken = new EnabledLanguagesStore(blockingFile, log);
+
+    broken.save(EnumSet.of(Language.JAVA));
+
+    verify(log).errorWithStackTrace(contains("Unable to persist enabled languages"), any(IOException.class));
   }
 
 }
