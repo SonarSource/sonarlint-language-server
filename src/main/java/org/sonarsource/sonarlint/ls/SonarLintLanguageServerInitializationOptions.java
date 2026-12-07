@@ -42,7 +42,7 @@ public record SonarLintLanguageServerInitializationOptions(
   Map<String, Object> connections,
   /**
    * Languages the user wants analyzed, as {@code Language} enum names.
-   * {@code null} when the extension did not send a selection: every supported language stays enabled.
+   * {@code null} when the extension did not send a selection: the default languages stay enabled.
    * An empty list means the user disabled every language.
    */
   @Nullable List<String> enabledLanguages) {

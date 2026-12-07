@@ -833,7 +833,7 @@ public interface SonarLintExtendedLanguageServer extends LanguageServer {
 
   /**
    * Replaces the languages the user wants analyzed.
-   * {@code null} or a missing list enables every supported language. An empty list disables every language.
+   * {@code null} or a missing list restores the default languages. An empty list disables every language.
    */
   record SetEnabledLanguagesParams(@Nullable List<String> enabledLanguages) {
   }

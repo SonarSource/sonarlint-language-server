@@ -1189,7 +1189,8 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
   public void setEnabledLanguages(SetEnabledLanguagesParams params) {
     var enabledLanguages = EnabledLanguagesStore.parse(params == null ? null : params.enabledLanguages(), lsLogOutput);
     enabledLanguagesStore.save(enabledLanguages);
-    backendServiceFacade.getBackendService().setEnabledLanguages(enabledLanguages);
+    var effective = enabledLanguages == null ? EnabledLanguages.defaultEnabledLanguages() : enabledLanguages;
+    backendServiceFacade.getBackendService().setEnabledLanguages(effective);
   }
 
   @Override
