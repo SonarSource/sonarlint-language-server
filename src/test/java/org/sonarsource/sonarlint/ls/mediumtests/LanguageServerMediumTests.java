@@ -1288,6 +1288,14 @@ class LanguageServerMediumTests extends AbstractLanguageServerMediumTests {
       .doesNotThrowAnyException();
   }
 
+  @Test
+  void retryLanguageDownloadIgnoresABlankOrUnknownLanguage() {
+    assertThatCode(() -> lsProxy.retryLanguageDownload(new SonarLintExtendedLanguageServer.RetryLanguageDownloadParams("   ")))
+      .doesNotThrowAnyException();
+    assertThatCode(() -> lsProxy.retryLanguageDownload(new SonarLintExtendedLanguageServer.RetryLanguageDownloadParams("NOT_A_LANGUAGE")))
+      .doesNotThrowAnyException();
+  }
+
   private static void mockSupportedServerVersion() {
     mockWebServerExtension.addStringResponse("/api/system/status", "{\"status\": \"UP\", \"version\": \"2025.1\", \"id\": \"xzy\"}");
   }
