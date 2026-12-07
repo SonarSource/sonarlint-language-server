@@ -847,4 +847,10 @@ public interface SonarLintExtendedLanguageServer extends LanguageServer {
   @JsonRequest("sonarlint/listStandaloneLanguages")
   CompletableFuture<ListStandaloneLanguagesResponse> listStandaloneLanguages();
 
+  record RetryLanguageDownloadParams(String language) {
+  }
+
+  @JsonNotification("sonarlint/retryLanguageDownload")
+  void retryLanguageDownload(RetryLanguageDownloadParams params);
+
 }
