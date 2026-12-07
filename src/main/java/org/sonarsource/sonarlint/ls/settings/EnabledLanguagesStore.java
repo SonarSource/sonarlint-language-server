@@ -116,9 +116,14 @@ public final class EnabledLanguagesStore {
       }
       Files.createDirectories(userHome);
       var names = enabledLanguages.stream().map(Language::name).sorted().toList();
-      var temporary = file.resolveSibling(file.getFileName() + ".tmp");
-      Files.writeString(temporary, GSON.toJson(names), StandardCharsets.UTF_8);
-      moveIntoPlace(temporary, file);
+      // A unique temporary file per write: several language servers (one per IDE window) share the user home
+      var temporary = Files.createTempFile(userHome, FILE_NAME, ".tmp");
+      try {
+        Files.writeString(temporary, GSON.toJson(names), StandardCharsets.UTF_8);
+        moveIntoPlace(temporary, file);
+      } finally {
+        Files.deleteIfExists(temporary);
+      }
     } catch (IOException e) {
       logOutput.errorWithStackTrace("Unable to persist enabled languages to " + file, e);
     }
