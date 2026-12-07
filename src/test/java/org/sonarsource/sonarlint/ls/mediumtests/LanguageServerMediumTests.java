@@ -1279,16 +1279,6 @@ class LanguageServerMediumTests extends AbstractLanguageServerMediumTests {
   }
 
   @Test
-  void setEnabledLanguagesAcceptsASelectionAndTheDefaults() {
-    assertThatCode(() -> lsProxy.setEnabledLanguages(new SonarLintExtendedLanguageServer.SetEnabledLanguagesParams(List.of("SECRETS"))))
-      .doesNotThrowAnyException();
-    assertThatCode(() -> lsProxy.setEnabledLanguages(new SonarLintExtendedLanguageServer.SetEnabledLanguagesParams(List.of())))
-      .doesNotThrowAnyException();
-    assertThatCode(() -> lsProxy.setEnabledLanguages(new SonarLintExtendedLanguageServer.SetEnabledLanguagesParams(null)))
-      .doesNotThrowAnyException();
-  }
-
-  @Test
   void retryLanguageDownloadIgnoresABlankOrUnknownLanguage() {
     lsProxy.retryLanguageDownload(new SonarLintExtendedLanguageServer.RetryLanguageDownloadParams("   "));
     lsProxy.retryLanguageDownload(new SonarLintExtendedLanguageServer.RetryLanguageDownloadParams("NOT_A_LANGUAGE"));

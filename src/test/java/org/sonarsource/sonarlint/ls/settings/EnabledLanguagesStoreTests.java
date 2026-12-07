@@ -71,7 +71,18 @@ class EnabledLanguagesStoreTests {
     store.save(EnumSet.of(Language.PYTHON, Language.JAVA));
 
     assertThat(store.load()).containsExactlyInAnyOrder(Language.JAVA, Language.PYTHON);
-    assertThat(store.file().resolveSibling(EnabledLanguagesStore.FILE_NAME + ".tmp")).doesNotExist();
+    assertThat(home).isDirectoryNotContaining("glob:**.tmp");
+  }
+
+  @Test
+  void failedMoveRemovesTheTemporaryFile() throws IOException {
+    // A non-empty directory in place of the selection file makes the final move fail
+    Files.createDirectories(store.file().resolve("child"));
+
+    store.save(EnumSet.of(Language.JAVA));
+
+    verify(log).errorWithStackTrace(contains("Unable to persist enabled languages"), any(IOException.class));
+    assertThat(home).isDirectoryNotContaining("glob:**.tmp");
   }
 
   @Test
