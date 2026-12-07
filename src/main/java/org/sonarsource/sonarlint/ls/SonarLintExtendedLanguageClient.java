@@ -924,4 +924,10 @@ public interface SonarLintExtendedLanguageClient extends LanguageClient {
 
   @JsonNotification("didChangePluginStatuses")
   void didChangePluginStatuses(DidChangePluginStatusesParams params);
+
+  record SuggestEnablingLanguagesParams(String configurationScopeId, List<String> languages, String trigger) {
+  }
+
+  @JsonNotification("suggestEnablingLanguages")
+  void suggestEnablingLanguages(SuggestEnablingLanguagesParams params);
 }
