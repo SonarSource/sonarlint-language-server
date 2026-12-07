@@ -158,6 +158,9 @@ import org.sonarsource.sonarlint.ls.notebooks.NotebookDiagnosticPublisher;
 import org.sonarsource.sonarlint.ls.notebooks.OpenNotebooksCache;
 import org.sonarsource.sonarlint.ls.notebooks.VersionedOpenNotebook;
 import org.sonarsource.sonarlint.core.rpc.protocol.common.Language;
+import org.sonarsource.sonarlint.ls.SonarLintExtendedLanguageServer.ListStandaloneLanguagesResponse;
+import org.sonarsource.sonarlint.ls.SonarLintExtendedLanguageServer.RetryLanguageDownloadParams;
+import org.sonarsource.sonarlint.ls.SonarLintExtendedLanguageServer.SetStandaloneEnabledLanguagesParams;
 import org.sonarsource.sonarlint.ls.settings.EnabledLanguagesStore;
 import org.sonarsource.sonarlint.ls.settings.SettingsManager;
 import org.sonarsource.sonarlint.ls.settings.WorkspaceFolderSettingsChangeListener;
@@ -1183,17 +1186,29 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
   }
 
   @Override
-  public void setStandaloneEnabledLanguages(SonarLintExtendedLanguageServer.SetStandaloneEnabledLanguagesParams params) {
-    var enabledLanguages = EnabledLanguagesStore.parse(params.standaloneEnabledLanguages(), lsLogOutput);
+  public void setStandaloneEnabledLanguages(SetStandaloneEnabledLanguagesParams params) {
+    var enabledLanguages = EnabledLanguagesStore.parse(params == null ? null : params.standaloneEnabledLanguages(), lsLogOutput);
     enabledLanguagesStore.save(enabledLanguages);
     var effective = enabledLanguages == null ? EnabledLanguages.defaultEnabledLanguages() : enabledLanguages;
     backendServiceFacade.getBackendService().setStandaloneEnabledLanguages(effective);
   }
 
   @Override
-  public CompletableFuture<SonarLintExtendedLanguageServer.ListStandaloneLanguagesResponse> listStandaloneLanguages() {
+  public CompletableFuture<ListStandaloneLanguagesResponse> listStandaloneLanguages() {
     var languages = EnabledLanguages.getStandaloneLanguages().stream().map(Language::name).sorted().toList();
-    return CompletableFuture.completedFuture(new SonarLintExtendedLanguageServer.ListStandaloneLanguagesResponse(languages));
+    return CompletableFuture.completedFuture(new ListStandaloneLanguagesResponse(languages));
+  }
+
+  @Override
+  public void retryLanguageDownload(RetryLanguageDownloadParams params) {
+    if (params == null || params.language() == null || params.language().isBlank()) {
+      return;
+    }
+    try {
+      backendServiceFacade.getBackendService().retryDownload(Language.valueOf(params.language().trim()));
+    } catch (IllegalArgumentException e) {
+      lsLogOutput.warn(format("Ignoring retry for unknown language '%s'", params.language()));
+    }
   }
 
 }
