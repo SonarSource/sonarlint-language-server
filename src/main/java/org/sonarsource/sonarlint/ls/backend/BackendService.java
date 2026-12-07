@@ -23,6 +23,7 @@ import java.net.URI;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
@@ -109,6 +110,7 @@ import org.sonarsource.sonarlint.core.rpc.protocol.backend.labs.JoinIdeLabsProgr
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.labs.JoinIdeLabsProgramResponse;
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.plugin.GetPluginStatusesParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.plugin.GetPluginStatusesResponse;
+import org.sonarsource.sonarlint.core.rpc.protocol.backend.plugin.SetEnabledLanguagesParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.newcode.GetNewCodeDefinitionParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.newcode.GetNewCodeDefinitionResponse;
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.remediation.aicodefix.SuggestFixParams;
@@ -130,6 +132,7 @@ import org.sonarsource.sonarlint.core.rpc.protocol.client.binding.GetBindingSugg
 import org.sonarsource.sonarlint.core.rpc.protocol.client.connection.GetConnectionSuggestionsParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.common.ClientFileDto;
 import org.sonarsource.sonarlint.core.rpc.protocol.common.Either;
+import org.sonarsource.sonarlint.core.rpc.protocol.common.Language;
 import org.sonarsource.sonarlint.core.rpc.protocol.common.SonarCloudRegion;
 import org.sonarsource.sonarlint.core.rpc.protocol.common.TokenDto;
 import org.sonarsource.sonarlint.ls.SonarLintExtendedLanguageClient;
@@ -508,6 +511,10 @@ public class BackendService {
 
   public CompletableFuture<GetPluginStatusesResponse> getPluginStatuses(@Nullable String configScopeId) {
     return backend.getPluginService().getPluginStatuses(new GetPluginStatusesParams(configScopeId));
+  }
+
+  public void setEnabledLanguages(@Nullable Set<Language> enabledLanguages) {
+    backend.getPluginService().setEnabledLanguages(new SetEnabledLanguagesParams(enabledLanguages));
   }
 
   public CompletableFuture<JoinIdeLabsProgramResponse> joinIdeLabsProgram(String email, String ideName) {

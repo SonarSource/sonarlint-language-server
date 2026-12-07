@@ -20,7 +20,9 @@
 package org.sonarsource.sonarlint.ls;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
+import javax.annotation.Nullable;
 
 public record SonarLintLanguageServerInitializationOptions(
   boolean showVerboseLogs,
@@ -37,7 +39,13 @@ public record SonarLintLanguageServerInitializationOptions(
   boolean enableNotebooks,
   // keep loose-typing for fields coming from settings, to allow graceful handling in case of user mistakes
   Map<String, Object> rules,
-  Map<String, Object> connections) {
+  Map<String, Object> connections,
+  /**
+   * Languages the user wants analyzed, as {@code Language} enum names.
+   * {@code null} when the extension did not send a selection: the default languages stay enabled.
+   * An empty list means the user disabled every language.
+   */
+  @Nullable List<String> enabledLanguages) {
 
   public SonarLintLanguageServerInitializationOptions {
     if (rules == null) {
