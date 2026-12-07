@@ -705,6 +705,11 @@ public abstract class AbstractLanguageServerMediumTests {
       // NOP
     }
 
+    @Override
+    public void suggestEnablingLanguages(SuggestEnablingLanguagesParams params) {
+      // NOP
+    }
+
   }
 
   protected static void notifyConfigurationChangeOnClient() {
