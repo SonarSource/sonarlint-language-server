@@ -1290,10 +1290,13 @@ class LanguageServerMediumTests extends AbstractLanguageServerMediumTests {
 
   @Test
   void retryLanguageDownloadIgnoresABlankOrUnknownLanguage() {
-    assertThatCode(() -> lsProxy.retryLanguageDownload(new SonarLintExtendedLanguageServer.RetryLanguageDownloadParams("   ")))
-      .doesNotThrowAnyException();
-    assertThatCode(() -> lsProxy.retryLanguageDownload(new SonarLintExtendedLanguageServer.RetryLanguageDownloadParams("NOT_A_LANGUAGE")))
-      .doesNotThrowAnyException();
+    lsProxy.retryLanguageDownload(new SonarLintExtendedLanguageServer.RetryLanguageDownloadParams("   "));
+    lsProxy.retryLanguageDownload(new SonarLintExtendedLanguageServer.RetryLanguageDownloadParams("NOT_A_LANGUAGE"));
+
+    awaitUntilAsserted(() -> assertThat(client.logs)
+      .extracting(withoutTimestampAndMillis())
+      .contains("[Warn] Ignoring retry for unknown language 'NOT_A_LANGUAGE'")
+      .doesNotContain("[Warn] Ignoring retry for unknown language '   '"));
   }
 
   private static void mockSupportedServerVersion() {
