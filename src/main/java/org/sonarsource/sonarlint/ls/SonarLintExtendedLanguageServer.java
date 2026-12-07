@@ -851,6 +851,13 @@ public interface SonarLintExtendedLanguageServer extends LanguageServer {
   }
 
   @JsonNotification("sonarlint/retryLanguageDownload")
-  void retryLanguageDownload(RetryLanguageDownloadParams params);
+  default void retryLanguageDownload(RetryLanguageDownloadParams params) {
+    if (params.language().isBlank()) {
+      return;
+    }
+    retryLanguageDownload(params.language());
+  }
+
+  void retryLanguageDownload(String language);
 
 }
