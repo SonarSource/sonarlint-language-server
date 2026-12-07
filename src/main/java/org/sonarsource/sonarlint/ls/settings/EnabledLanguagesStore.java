@@ -24,8 +24,10 @@ import com.google.gson.reflect.TypeToken;
 import java.io.IOException;
 import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -114,9 +116,19 @@ public final class EnabledLanguagesStore {
       }
       Files.createDirectories(userHome);
       var names = enabledLanguages.stream().map(Language::name).sorted().toList();
-      Files.writeString(file, GSON.toJson(names), StandardCharsets.UTF_8);
+      var temporary = file.resolveSibling(file.getFileName() + ".tmp");
+      Files.writeString(temporary, GSON.toJson(names), StandardCharsets.UTF_8);
+      moveIntoPlace(temporary, file);
     } catch (IOException e) {
       logOutput.errorWithStackTrace("Unable to persist enabled languages to " + file, e);
+    }
+  }
+
+  private static void moveIntoPlace(Path temporary, Path file) throws IOException {
+    try {
+      Files.move(temporary, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+    } catch (AtomicMoveNotSupportedException e) {
+      Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING);
     }
   }
 
