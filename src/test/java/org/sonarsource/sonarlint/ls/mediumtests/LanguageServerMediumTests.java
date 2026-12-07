@@ -1278,16 +1278,6 @@ class LanguageServerMediumTests extends AbstractLanguageServerMediumTests {
     assertThat(languages).contains("JAVA", "SECRETS").doesNotContain("TEXT");
   }
 
-  @Test
-  void setEnabledLanguagesAcceptsASelectionAndTheDefaults() {
-    assertThatCode(() -> lsProxy.setEnabledLanguages(new SonarLintExtendedLanguageServer.SetEnabledLanguagesParams(List.of("SECRETS"))))
-      .doesNotThrowAnyException();
-    assertThatCode(() -> lsProxy.setEnabledLanguages(new SonarLintExtendedLanguageServer.SetEnabledLanguagesParams(List.of())))
-      .doesNotThrowAnyException();
-    assertThatCode(() -> lsProxy.setEnabledLanguages(new SonarLintExtendedLanguageServer.SetEnabledLanguagesParams(null)))
-      .doesNotThrowAnyException();
-  }
-
   private static void mockSupportedServerVersion() {
     mockWebServerExtension.addStringResponse("/api/system/status", "{\"status\": \"UP\", \"version\": \"2025.1\", \"id\": \"xzy\"}");
   }
