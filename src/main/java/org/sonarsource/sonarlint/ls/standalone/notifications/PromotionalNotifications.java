@@ -19,7 +19,9 @@
  */
 package org.sonarsource.sonarlint.ls.standalone.notifications;
 
+import java.util.List;
 import java.util.Set;
+import org.sonarsource.sonarlint.core.rpc.protocol.client.language.LanguageEnablementTrigger;
 import org.sonarsource.sonarlint.core.rpc.protocol.common.Language;
 import org.sonarsource.sonarlint.ls.SonarLintExtendedLanguageClient;
 
@@ -37,6 +39,12 @@ public class PromotionalNotifications {
         .map(l -> org.sonarsource.sonarlint.core.client.utils.Language.valueOf(l.name())
           .getLabel())
         .toList());
+  }
+
+  public void suggestEnablingLanguages(String configurationScopeId, Set<Language> languages, LanguageEnablementTrigger trigger) {
+    List<String> languageNames = languages.stream().map(Language::name).sorted().toList();
+    client.suggestEnablingLanguages(new SonarLintExtendedLanguageClient.SuggestEnablingLanguagesParams(
+      configurationScopeId, languageNames, trigger.name()));
   }
 
 }
