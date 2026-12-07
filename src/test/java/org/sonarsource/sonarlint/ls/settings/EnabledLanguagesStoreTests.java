@@ -71,6 +71,7 @@ class EnabledLanguagesStoreTests {
     store.save(EnumSet.of(Language.PYTHON, Language.JAVA));
 
     assertThat(store.load()).containsExactlyInAnyOrder(Language.JAVA, Language.PYTHON);
+    assertThat(store.file().resolveSibling(EnabledLanguagesStore.FILE_NAME + ".tmp")).doesNotExist();
   }
 
   @Test
