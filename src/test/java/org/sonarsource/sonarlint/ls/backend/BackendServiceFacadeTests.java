@@ -19,6 +19,7 @@
  */
 package org.sonarsource.sonarlint.ls.backend;
 
+import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -28,6 +29,7 @@ import org.sonarsource.sonarlint.core.rpc.protocol.backend.initialize.BackendCap
 import org.sonarsource.sonarlint.ls.EnabledLanguages;
 import org.sonarsource.sonarlint.ls.SonarLintExtendedLanguageClient;
 import org.sonarsource.sonarlint.ls.log.LanguageClientLogger;
+import org.sonarsource.sonarlint.ls.settings.EnabledLanguagesStore;
 import org.sonarsource.sonarlint.ls.telemetry.SonarLintTelemetry;
 import uk.org.webcompere.systemstubs.jupiter.SystemStub;
 import uk.org.webcompere.systemstubs.jupiter.SystemStubsExtension;
@@ -48,7 +50,7 @@ class BackendServiceFacadeTests {
   public static final String SONARLINT_HTTP_SOCKET_TIMEOUT = "sonarlint.http.socketTimeout";
   SonarLintRpcClientDelegate backend = mock(SonarLintRpcClientDelegate.class);
   BackendServiceFacade underTest = new BackendServiceFacade(backend, mock(LanguageClientLogger.class), mock(SonarLintExtendedLanguageClient.class),
-    new EnabledLanguages(List.of(), null));
+    new EnabledLanguages(List.of(), null), new EnabledLanguagesStore(Path.of("target"), mock(LanguageClientLogger.class)));
 
   @AfterEach
   void cleanup() {
