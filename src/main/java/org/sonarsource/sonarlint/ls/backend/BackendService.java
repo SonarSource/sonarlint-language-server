@@ -110,6 +110,7 @@ import org.sonarsource.sonarlint.core.rpc.protocol.backend.labs.JoinIdeLabsProgr
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.labs.JoinIdeLabsProgramResponse;
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.plugin.GetPluginStatusesParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.plugin.GetPluginStatusesResponse;
+import org.sonarsource.sonarlint.core.rpc.protocol.backend.plugin.RetryDownloadParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.plugin.SetEnabledLanguagesParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.newcode.GetNewCodeDefinitionParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.newcode.GetNewCodeDefinitionResponse;
@@ -515,6 +516,10 @@ public class BackendService {
 
   public void setEnabledLanguages(@Nullable Set<Language> enabledLanguages) {
     backend.getPluginService().setEnabledLanguages(new SetEnabledLanguagesParams(enabledLanguages));
+  }
+
+  public void retryDownload(Language language) {
+    backend.getPluginService().retryDownload(new RetryDownloadParams(null, language));
   }
 
   public CompletableFuture<JoinIdeLabsProgramResponse> joinIdeLabsProgram(String email, String ideName) {

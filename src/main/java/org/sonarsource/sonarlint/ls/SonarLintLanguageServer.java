@@ -159,6 +159,7 @@ import org.sonarsource.sonarlint.ls.notebooks.OpenNotebooksCache;
 import org.sonarsource.sonarlint.ls.notebooks.VersionedOpenNotebook;
 import org.sonarsource.sonarlint.core.rpc.protocol.common.Language;
 import org.sonarsource.sonarlint.ls.SonarLintExtendedLanguageServer.ListStandaloneLanguagesResponse;
+import org.sonarsource.sonarlint.ls.SonarLintExtendedLanguageServer.RetryLanguageDownloadParams;
 import org.sonarsource.sonarlint.ls.SonarLintExtendedLanguageServer.SetEnabledLanguagesParams;
 import org.sonarsource.sonarlint.ls.settings.EnabledLanguagesStore;
 import org.sonarsource.sonarlint.ls.settings.SettingsManager;
@@ -1196,6 +1197,18 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
   public CompletableFuture<ListStandaloneLanguagesResponse> listStandaloneLanguages() {
     var languages = EnabledLanguages.getStandaloneLanguages().stream().map(Language::name).sorted().toList();
     return CompletableFuture.completedFuture(new ListStandaloneLanguagesResponse(languages));
+  }
+
+  @Override
+  public void retryLanguageDownload(RetryLanguageDownloadParams params) {
+    if (params == null || params.language() == null || params.language().isBlank()) {
+      return;
+    }
+    try {
+      backendServiceFacade.getBackendService().retryDownload(Language.valueOf(params.language().trim()));
+    } catch (IllegalArgumentException e) {
+      lsLogOutput.warn(format("Ignoring retry for unknown language '%s'", params.language()));
+    }
   }
 
 }
