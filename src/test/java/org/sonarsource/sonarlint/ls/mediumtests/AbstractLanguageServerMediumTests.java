@@ -102,6 +102,8 @@ import org.sonarsource.sonarlint.core.rpc.protocol.client.binding.SuggestBinding
 import org.sonarsource.sonarlint.core.rpc.protocol.client.connection.SuggestConnectionParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.embeddedserver.EmbeddedServerStartedParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.plugin.DidChangePluginStatusesParams;
+import org.sonarsource.sonarlint.core.rpc.protocol.common.Language;
+import org.sonarsource.sonarlint.ls.EnabledLanguages;
 import org.sonarsource.sonarlint.ls.ServerMain;
 import org.sonarsource.sonarlint.ls.SonarLintExtendedLanguageClient;
 import org.sonarsource.sonarlint.ls.SonarLintExtendedLanguageServer;
@@ -204,7 +206,8 @@ public abstract class AbstractLanguageServerMediumTests {
       "connections", Map.of(
         "sonarqube", List.of(),
         "sonarcloud", List.of()),
-      "automaticAnalysis", true);
+      "automaticAnalysis", true,
+      "enabledLanguages", EnabledLanguages.getStandaloneLanguages().stream().map(Language::name).toList());
     var actualInitializeOptions = new HashMap<>(defaultInitializeOptions);
     actualInitializeOptions.putAll(initializeOptions);
     var initializeParams = getInitializeParams(actualInitializeOptions, initFolders);
@@ -699,6 +702,11 @@ public abstract class AbstractLanguageServerMediumTests {
 
     @Override
     public void didChangePluginStatuses(DidChangePluginStatusesParams params) {
+      // NOP
+    }
+
+    @Override
+    public void suggestEnablingLanguages(SuggestEnablingLanguagesParams params) {
       // NOP
     }
 
