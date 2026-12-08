@@ -88,13 +88,11 @@ public class EnabledLanguages {
   }
 
   /**
-   * Languages checked until the user chooses otherwise. Secrets is always included. Text is included when this IDE
-   * offers it in standalone mode.
+   * Languages enabled until the user chooses otherwise. Only these analyzers are needed on a fresh install, so the
+   * others are not downloaded until the user enables them.
    */
   public static Set<Language> defaultEnabledLanguages() {
-    var defaults = EnumSet.of(Language.SECRETS, Language.TEXT);
-    defaults.retainAll(STANDALONE_LANGUAGES);
-    return Set.copyOf(defaults);
+    return Set.of(Language.SECRETS, Language.PYTHON);
   }
 
   public Set<Path> getEmbeddedPluginsPaths() {

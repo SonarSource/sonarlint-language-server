@@ -53,9 +53,10 @@ class EnabledLanguagesStoreTests {
 
   @Test
   void missingFileEnablesTheDefaultLanguages() {
-    assertThat(EnabledLanguages.defaultEnabledLanguages()).containsExactly(Language.SECRETS);
-    assertThat(store.load()).containsExactly(Language.SECRETS);
-    assertThat(store.resolveFromInitialization(null)).containsExactly(Language.SECRETS);
+    assertThat(EnabledLanguages.defaultEnabledLanguages()).containsExactlyInAnyOrder(Language.SECRETS, Language.PYTHON);
+    assertThat(EnabledLanguages.getStandaloneLanguages()).containsAll(EnabledLanguages.defaultEnabledLanguages());
+    assertThat(store.load()).containsExactlyInAnyOrder(Language.SECRETS, Language.PYTHON);
+    assertThat(store.resolveFromInitialization(null)).containsExactlyInAnyOrder(Language.SECRETS, Language.PYTHON);
     assertThat(store.file()).doesNotExist();
   }
 
@@ -102,7 +103,7 @@ class EnabledLanguagesStoreTests {
   void corruptFileKeepsTheDefaultLanguagesEnabled() throws IOException {
     Files.writeString(store.file(), "{");
 
-    assertThat(store.load()).containsExactly(Language.SECRETS);
+    assertThat(store.load()).containsExactlyInAnyOrder(Language.SECRETS, Language.PYTHON);
     verify(log).warnWithStackTrace(contains("Unable to read enabled languages"), any(Exception.class));
   }
 
@@ -110,17 +111,17 @@ class EnabledLanguagesStoreTests {
   void emptyFileKeepsTheDefaultLanguagesEnabled() throws IOException {
     Files.writeString(store.file(), "");
 
-    assertThat(store.load()).containsExactly(Language.SECRETS);
+    assertThat(store.load()).containsExactlyInAnyOrder(Language.SECRETS, Language.PYTHON);
   }
 
   @Test
   void nullSelectionDeletesTheFileAndRestoresTheDefaults() {
-    store.save(EnumSet.of(Language.PYTHON));
+    store.save(EnumSet.of(Language.JAVA));
 
     store.save(null);
 
     assertThat(store.file()).doesNotExist();
-    assertThat(store.load()).containsExactly(Language.SECRETS);
+    assertThat(store.load()).containsExactlyInAnyOrder(Language.SECRETS, Language.PYTHON);
   }
 
   @Test
