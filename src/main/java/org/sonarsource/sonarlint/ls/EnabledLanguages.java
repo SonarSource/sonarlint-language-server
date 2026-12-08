@@ -87,6 +87,14 @@ public class EnabledLanguages {
     return CONNECTED_ADDITIONAL_LANGUAGES;
   }
 
+  /**
+   * Languages enabled until the user chooses otherwise. Only these analyzers are needed on a fresh install, so the
+   * others are not downloaded until the user enables them.
+   */
+  public static Set<Language> defaultEnabledLanguages() {
+    return Set.of(Language.SECRETS, Language.PYTHON);
+  }
+
   public Set<Path> getEmbeddedPluginsPaths() {
     return Set.copyOf(analyzers);
   }

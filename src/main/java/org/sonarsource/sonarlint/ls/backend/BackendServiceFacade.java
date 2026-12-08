@@ -60,6 +60,7 @@ import org.sonarsource.sonarlint.ls.EnabledLanguages;
 import org.sonarsource.sonarlint.ls.SonarLintExtendedLanguageClient;
 import org.sonarsource.sonarlint.ls.SonarLintLanguageServerInitializationOptions;
 import org.sonarsource.sonarlint.ls.log.LanguageClientLogger;
+import org.sonarsource.sonarlint.ls.settings.EnabledLanguagesStore;
 import org.sonarsource.sonarlint.ls.settings.RulesConfiguration;
 import org.sonarsource.sonarlint.ls.settings.SettingsManager;
 import org.sonarsource.sonarlint.ls.telemetry.SonarLintTelemetry;
@@ -78,11 +79,14 @@ public final class BackendServiceFacade {
   private final ClientJsonRpcLauncher clientLauncher;
   private final LanguageClientLogger lsLogOutput;
   private final EnabledLanguages enabledLanguages;
+  private final EnabledLanguagesStore enabledLanguagesStore;
   private SonarLintTelemetry telemetry;
 
-  public BackendServiceFacade(SonarLintRpcClientDelegate rpcClient, LanguageClientLogger lsLogOutput, SonarLintExtendedLanguageClient client, EnabledLanguages enabledLanguages) {
+  public BackendServiceFacade(SonarLintRpcClientDelegate rpcClient, LanguageClientLogger lsLogOutput, SonarLintExtendedLanguageClient client, EnabledLanguages enabledLanguages,
+    EnabledLanguagesStore enabledLanguagesStore) {
     this.lsLogOutput = lsLogOutput;
     this.enabledLanguages = enabledLanguages;
+    this.enabledLanguagesStore = enabledLanguagesStore;
     var clientToServerOutputStream = new PipedOutputStream();
     try {
       var clientToServerInputStream = new PipedInputStream(clientToServerOutputStream);
@@ -114,6 +118,7 @@ public final class BackendServiceFacade {
     var languageSpecificRequirements = getLanguageSpecificRequirements(clientNodeJsPath, eslintBridgeServerBundlePath);
     var standaloneRulesConfiguration = RulesConfiguration.parse(initializationOptions.rules());
     var standaloneRuleConfigByKey = SettingsManager.getStandaloneRuleConfigByKey(standaloneRulesConfiguration);
+    var userEnabledLanguages = enabledLanguagesStore.resolveFromInitialization(initializationOptions.standaloneEnabledLanguages());
     var overriddenUserHome = SettingsManager.getSonarLintUserHomeOverride();
     Path storageRoot = null;
     String sonarLintUserHome = null;
@@ -150,7 +155,8 @@ public final class BackendServiceFacade {
       languageSpecificRequirements,
       initializationOptions.automaticAnalysis(),
       null,
-      initializationOptions.showVerboseLogs() ? LogLevel.DEBUG : LogLevel.INFO);
+      initializationOptions.showVerboseLogs() ? LogLevel.DEBUG : LogLevel.INFO,
+      userEnabledLanguages);
   }
 
   public void syncBackendLogLevel(LogLevel level) {
