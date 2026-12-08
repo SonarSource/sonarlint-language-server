@@ -28,10 +28,10 @@ jobs:
     name: Build
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: SonarSource/mise-action-wrapper@65aa289d3f408f4999d13a52a14cde4f54b48442 # 2.0.0
+      - uses: SonarSource/mise-action-wrapper@de7d81e8857e26f7070351ca6fea2fa0346e4f51 # 2.2.1
         with:
           version: 2026.11.14
-      - uses: SonarSource/ci-github-actions/build-maven@21206070b4306949454171904b8d2b4ec349b0c5 # 2.0.1
+      - uses: SonarSource/ci-github-actions/build-maven@cc547dd4a957a8ca61723d46274df41a337de55e # 2.10.1
         with:
           maven-args: -Dmaven.test.skip=true -Dsonar.skip=true
           deploy-pull-request: true
@@ -44,10 +44,10 @@ jobs:
     name: QA Linux
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: SonarSource/mise-action-wrapper@65aa289d3f408f4999d13a52a14cde4f54b48442 # 2.0.0
+      - uses: SonarSource/mise-action-wrapper@de7d81e8857e26f7070351ca6fea2fa0346e4f51 # 2.2.1
         with:
           version: 2026.11.14
-      - uses: SonarSource/ci-github-actions/build-maven@21206070b4306949454171904b8d2b4ec349b0c5 # 2.0.1
+      - uses: SonarSource/ci-github-actions/build-maven@cc547dd4a957a8ca61723d46274df41a337de55e # 2.10.1
         with:
           maven-args: -Dmaven.install.skip=true -Dmaven.deploy.skip=true -P-deploy-sonarsource,-release,-sign
           artifactory-deployer-role: qa-deployer
@@ -68,10 +68,10 @@ jobs:
     name: QA Windows
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: SonarSource/mise-action-wrapper@65aa289d3f408f4999d13a52a14cde4f54b48442 # 2.0.0
+      - uses: SonarSource/mise-action-wrapper@de7d81e8857e26f7070351ca6fea2fa0346e4f51 # 2.2.1
         with:
           version: 2026.11.14
-      - uses: SonarSource/ci-github-actions/build-maven@21206070b4306949454171904b8d2b4ec349b0c5 # 2.0.1
+      - uses: SonarSource/ci-github-actions/build-maven@cc547dd4a957a8ca61723d46274df41a337de55e # 2.10.1
         with:
           artifactory-reader-role: private-reader
           artifactory-deployer-role: qa-deployer
@@ -92,6 +92,6 @@ jobs:
     runs-on: github-ubuntu-latest-s
     name: Promote
     steps:
-      - uses: SonarSource/ci-github-actions/promote@21206070b4306949454171904b8d2b4ec349b0c5 # 2.0.1
+      - uses: SonarSource/ci-github-actions/promote@cc547dd4a957a8ca61723d46274df41a337de55e # 2.10.1
         with:
           promote-pull-request: true
