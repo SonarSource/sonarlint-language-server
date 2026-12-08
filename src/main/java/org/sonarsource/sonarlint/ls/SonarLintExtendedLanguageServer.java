@@ -832,14 +832,14 @@ public interface SonarLintExtendedLanguageServer extends LanguageServer {
   void supportedLanguagesPanelCtaClicked();
 
   /**
-   * Replaces the languages the user wants analyzed.
+   * Replaces the languages the user wants analyzed in standalone mode.
    * {@code null} or a missing list restores the default languages. An empty list disables every language.
    */
-  record SetEnabledLanguagesParams(@Nullable List<String> enabledLanguages) {
+  record SetStandaloneEnabledLanguagesParams(@Nullable List<String> standaloneEnabledLanguages) {
   }
 
-  @JsonNotification("sonarlint/setEnabledLanguages")
-  void setEnabledLanguages(SetEnabledLanguagesParams params);
+  @JsonNotification("sonarlint/setStandaloneEnabledLanguages")
+  void setStandaloneEnabledLanguages(SetStandaloneEnabledLanguagesParams params);
 
   record ListStandaloneLanguagesResponse(List<String> languages) {
   }

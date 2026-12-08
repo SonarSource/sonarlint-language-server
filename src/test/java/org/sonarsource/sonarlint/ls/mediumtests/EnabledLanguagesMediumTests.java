@@ -22,7 +22,7 @@ package org.sonarsource.sonarlint.ls.mediumtests;
 import java.nio.file.Files;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import org.sonarsource.sonarlint.ls.SonarLintExtendedLanguageServer.SetEnabledLanguagesParams;
+import org.sonarsource.sonarlint.ls.SonarLintExtendedLanguageServer.SetStandaloneEnabledLanguagesParams;
 import org.sonarsource.sonarlint.ls.settings.EnabledLanguagesStore;
 import org.sonarsource.sonarlint.ls.settings.SettingsManager;
 
@@ -36,16 +36,16 @@ import static org.awaitility.Awaitility.await;
 class EnabledLanguagesMediumTests extends AbstractLanguageServerMediumTests {
 
   @Test
-  void setEnabledLanguagesPersistsTheSelectionAndRestoresTheDefaults() {
+  void setStandaloneEnabledLanguagesPersistsTheSelectionAndRestoresTheDefaults() {
     var selectionFile = SettingsManager.getSonarLintUserHomeOverride().resolve(EnabledLanguagesStore.FILE_NAME);
 
-    lsProxy.setEnabledLanguages(new SetEnabledLanguagesParams(List.of("SECRETS")));
+    lsProxy.setStandaloneEnabledLanguages(new SetStandaloneEnabledLanguagesParams(List.of("SECRETS")));
     await().atMost(20, SECONDS).untilAsserted(() -> assertThat(selectionFile).content().isEqualTo("[\"SECRETS\"]"));
 
-    lsProxy.setEnabledLanguages(new SetEnabledLanguagesParams(List.of()));
+    lsProxy.setStandaloneEnabledLanguages(new SetStandaloneEnabledLanguagesParams(List.of()));
     await().atMost(20, SECONDS).untilAsserted(() -> assertThat(selectionFile).content().isEqualTo("[]"));
 
-    lsProxy.setEnabledLanguages(new SetEnabledLanguagesParams(null));
+    lsProxy.setStandaloneEnabledLanguages(new SetStandaloneEnabledLanguagesParams(null));
     await().atMost(20, SECONDS).untilAsserted(() -> assertThat(Files.exists(selectionFile)).isFalse());
   }
 

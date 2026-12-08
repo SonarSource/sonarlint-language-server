@@ -110,7 +110,7 @@ import org.sonarsource.sonarlint.core.rpc.protocol.backend.labs.JoinIdeLabsProgr
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.labs.JoinIdeLabsProgramResponse;
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.plugin.GetPluginStatusesParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.plugin.GetPluginStatusesResponse;
-import org.sonarsource.sonarlint.core.rpc.protocol.backend.plugin.SetEnabledLanguagesParams;
+import org.sonarsource.sonarlint.core.rpc.protocol.backend.plugin.SetStandaloneEnabledLanguagesParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.newcode.GetNewCodeDefinitionParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.newcode.GetNewCodeDefinitionResponse;
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.remediation.aicodefix.SuggestFixParams;
@@ -513,8 +513,8 @@ public class BackendService {
     return backend.getPluginService().getPluginStatuses(new GetPluginStatusesParams(configScopeId));
   }
 
-  public void setEnabledLanguages(@Nullable Set<Language> enabledLanguages) {
-    backend.getPluginService().setEnabledLanguages(new SetEnabledLanguagesParams(enabledLanguages));
+  public void setStandaloneEnabledLanguages(@Nullable Set<Language> standaloneEnabledLanguages) {
+    backend.getPluginService().setStandaloneEnabledLanguages(new SetStandaloneEnabledLanguagesParams(standaloneEnabledLanguages));
   }
 
   public CompletableFuture<JoinIdeLabsProgramResponse> joinIdeLabsProgram(String email, String ideName) {

@@ -1183,11 +1183,11 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
   }
 
   @Override
-  public void setEnabledLanguages(SonarLintExtendedLanguageServer.SetEnabledLanguagesParams params) {
-    var enabledLanguages = EnabledLanguagesStore.parse(params.enabledLanguages(), lsLogOutput);
+  public void setStandaloneEnabledLanguages(SonarLintExtendedLanguageServer.SetStandaloneEnabledLanguagesParams params) {
+    var enabledLanguages = EnabledLanguagesStore.parse(params.standaloneEnabledLanguages(), lsLogOutput);
     enabledLanguagesStore.save(enabledLanguages);
     var effective = enabledLanguages == null ? EnabledLanguages.defaultEnabledLanguages() : enabledLanguages;
-    backendServiceFacade.getBackendService().setEnabledLanguages(effective);
+    backendServiceFacade.getBackendService().setStandaloneEnabledLanguages(effective);
   }
 
   @Override

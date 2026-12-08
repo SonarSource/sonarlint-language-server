@@ -118,7 +118,7 @@ public final class BackendServiceFacade {
     var languageSpecificRequirements = getLanguageSpecificRequirements(clientNodeJsPath, eslintBridgeServerBundlePath);
     var standaloneRulesConfiguration = RulesConfiguration.parse(initializationOptions.rules());
     var standaloneRuleConfigByKey = SettingsManager.getStandaloneRuleConfigByKey(standaloneRulesConfiguration);
-    var userEnabledLanguages = enabledLanguagesStore.resolveFromInitialization(initializationOptions.enabledLanguages());
+    var userEnabledLanguages = enabledLanguagesStore.resolveFromInitialization(initializationOptions.standaloneEnabledLanguages());
     var overriddenUserHome = SettingsManager.getSonarLintUserHomeOverride();
     Path storageRoot = null;
     String sonarLintUserHome = null;

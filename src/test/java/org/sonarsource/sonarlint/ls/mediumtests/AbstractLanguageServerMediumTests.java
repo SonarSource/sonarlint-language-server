@@ -207,7 +207,7 @@ public abstract class AbstractLanguageServerMediumTests {
         "sonarqube", List.of(),
         "sonarcloud", List.of()),
       "automaticAnalysis", true,
-      "enabledLanguages", EnabledLanguages.getStandaloneLanguages().stream().map(Language::name).toList());
+      "standaloneEnabledLanguages", EnabledLanguages.getStandaloneLanguages().stream().map(Language::name).toList());
     var actualInitializeOptions = new HashMap<>(defaultInitializeOptions);
     actualInitializeOptions.putAll(initializeOptions);
     var initializeParams = getInitializeParams(actualInitializeOptions, initFolders);
