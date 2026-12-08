@@ -1278,6 +1278,17 @@ class LanguageServerMediumTests extends AbstractLanguageServerMediumTests {
     assertThat(languages).contains("JAVA", "SECRETS").doesNotContain("TEXT");
   }
 
+  @Test
+  void retryLanguageDownloadIgnoresABlankOrUnknownLanguage() {
+    lsProxy.retryLanguageDownload(new SonarLintExtendedLanguageServer.RetryLanguageDownloadParams("   "));
+    lsProxy.retryLanguageDownload(new SonarLintExtendedLanguageServer.RetryLanguageDownloadParams("NOT_A_LANGUAGE"));
+
+    awaitUntilAsserted(() -> assertThat(client.logs)
+      .extracting(withoutTimestampAndMillis())
+      .contains("[Warn] Ignoring retry for unknown language 'NOT_A_LANGUAGE'")
+      .doesNotContain("[Warn] Ignoring retry for unknown language '   '"));
+  }
+
   private static void mockSupportedServerVersion() {
     mockWebServerExtension.addStringResponse("/api/system/status", "{\"status\": \"UP\", \"version\": \"2025.1\", \"id\": \"xzy\"}");
   }

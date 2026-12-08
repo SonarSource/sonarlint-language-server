@@ -74,6 +74,7 @@ import org.sonarsource.sonarlint.core.rpc.protocol.backend.labs.IdeLabsRpcServic
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.labs.JoinIdeLabsProgramParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.plugin.GetPluginStatusesParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.plugin.PluginRpcService;
+import org.sonarsource.sonarlint.core.rpc.protocol.backend.plugin.RetryDownloadParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.plugin.SetEnabledLanguagesParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.common.Language;
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.remediation.aicodefix.AiCodeFixRpcService;
@@ -577,6 +578,19 @@ class BackendServiceTests {
     var argumentCaptor = ArgumentCaptor.forClass(SetEnabledLanguagesParams.class);
     verify(pluginRpcService).setEnabledLanguages(argumentCaptor.capture());
     assertThat(argumentCaptor.getValue().getEnabledLanguages()).isNull();
+  }
+
+  @Test
+  void shouldForwardRetryDownloadToBackend() {
+    var pluginRpcService = mock(PluginRpcService.class);
+    when(backend.getPluginService()).thenReturn(pluginRpcService);
+
+    underTest.retryDownload(Language.CPP);
+
+    var argumentCaptor = ArgumentCaptor.forClass(RetryDownloadParams.class);
+    verify(pluginRpcService).retryDownload(argumentCaptor.capture());
+    assertThat(argumentCaptor.getValue().getConfigurationScopeId()).isNull();
+    assertThat(argumentCaptor.getValue().getLanguage()).isEqualTo(Language.CPP);
   }
 
   private static Stream<Arguments> ideSourceProvider() {
