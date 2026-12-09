@@ -385,6 +385,7 @@ public abstract class AbstractLanguageServerMediumTests {
     boolean shouldAnalyseFile = true;
     boolean isOpenInEditor = true;
     final AtomicInteger needCompilationDatabaseCalls = new AtomicInteger();
+    final Queue<DidChangePluginStatusesParams> pluginStatusChanges = new ConcurrentLinkedQueue<>();
     final Queue<SuggestEnablingLanguagesParams> suggestedLanguages = new ConcurrentLinkedQueue<>();
     final Set<String> openedLinks = new HashSet<>();
     final Set<MessageParams> shownMessages = new HashSet<>();
@@ -396,6 +397,7 @@ public abstract class AbstractLanguageServerMediumTests {
       logs.clear();
       shownMessages.clear();
       suggestedLanguages.clear();
+      pluginStatusChanges.clear();
       globalSettings = new HashMap<>();
       setDisableTelemetry(globalSettings, true);
       folderSettings.clear();
@@ -705,7 +707,7 @@ public abstract class AbstractLanguageServerMediumTests {
 
     @Override
     public void didChangePluginStatuses(DidChangePluginStatusesParams params) {
-      // NOP
+      pluginStatusChanges.add(params);
     }
 
     @Override
