@@ -97,6 +97,8 @@ import org.sonarsource.sonarlint.core.rpc.protocol.backend.plugin.ArtifactSource
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.plugin.PluginStateDto;
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.plugin.PluginStatusDto;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.plugin.DidChangePluginStatusesParams;
+import org.sonarsource.sonarlint.core.rpc.protocol.client.language.LanguageEnablementTrigger;
+import org.sonarsource.sonarlint.core.rpc.protocol.client.language.SuggestEnablingLanguagesParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.plugin.DidSkipLoadingPluginParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.smartnotification.ShowSmartNotificationParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.common.IssueSeverity;
@@ -967,6 +969,20 @@ class SonarLintVSCodeClientTests {
     underTest.promoteExtraEnabledLanguagesInConnectedMode(configScopeId, languages);
 
     verify(promotionalNotifications, times(1)).promoteExtraEnabledLanguagesInConnectedMode(languages);
+  }
+
+  @Test
+  void shouldForwardSuggestEnablingLanguages() {
+    var configScopeId = "file:///my/config/scope";
+    var languages = Set.of(Language.JAVA, Language.PYTHON);
+
+    underTest.suggestEnablingLanguages(configScopeId, languages, LanguageEnablementTrigger.FILE_OPENED);
+
+    var captor = ArgumentCaptor.forClass(SuggestEnablingLanguagesParams.class);
+    verify(client).suggestEnablingLanguages(captor.capture());
+    assertThat(captor.getValue().getConfigurationScopeId()).isEqualTo(configScopeId);
+    assertThat(captor.getValue().getLanguages()).isEqualTo(languages);
+    assertThat(captor.getValue().getTrigger()).isEqualTo(LanguageEnablementTrigger.FILE_OPENED);
   }
 
   @Test
