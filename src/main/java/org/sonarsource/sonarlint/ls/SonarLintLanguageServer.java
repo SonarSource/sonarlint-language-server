@@ -157,6 +157,7 @@ import org.sonarsource.sonarlint.ls.log.LanguageClientLogger;
 import org.sonarsource.sonarlint.ls.notebooks.NotebookDiagnosticPublisher;
 import org.sonarsource.sonarlint.ls.notebooks.OpenNotebooksCache;
 import org.sonarsource.sonarlint.ls.notebooks.VersionedOpenNotebook;
+import org.sonarsource.sonarlint.core.rpc.protocol.common.Language;
 import org.sonarsource.sonarlint.ls.settings.SettingsManager;
 import org.sonarsource.sonarlint.ls.settings.WorkspaceFolderSettingsChangeListener;
 import org.sonarsource.sonarlint.ls.settings.WorkspaceSettingsChangeListener;
@@ -337,7 +338,8 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
         .forEach((connectionId, connectionSettings) -> sonarQubeCloudConnections.add(new SonarCloudConnectionConfigurationDto(connectionId, connectionSettings.getOrganizationKey(),
           connectionSettings.getRegion(), connectionSettings.isSmartNotificationsDisabled())));
 
-      backendServiceFacade.initialize(initializationOptions, appName, clientVersion, sonarQubeServerConnections, sonarQubeCloudConnections);
+      backendServiceFacade.initialize(initializationOptions, appName, clientVersion, sonarQubeServerConnections, sonarQubeCloudConnections,
+        EnabledLanguages.resolveEnabledLanguages(initializationOptions.standaloneEnabledLanguages(), lsLogOutput));
 
       hostInfoProvider.initialize(clientVersion, initializationOptions.workspaceName());
       diagnosticPublisher.initialize(initializationOptions.firstSecretDetected());
@@ -1176,6 +1178,18 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
   @Override
   public void supportedLanguagesPanelCtaClicked() {
     telemetry.supportedLanguagesPanelCtaClicked();
+  }
+
+  @Override
+  public void setStandaloneEnabledLanguages(SonarLintExtendedLanguageServer.SetStandaloneEnabledLanguagesParams params) {
+    var names = params == null ? null : params.standaloneEnabledLanguages();
+    backendServiceFacade.getBackendService().setStandaloneEnabledLanguages(EnabledLanguages.resolveEnabledLanguages(names, lsLogOutput));
+  }
+
+  @Override
+  public CompletableFuture<SonarLintExtendedLanguageServer.ListStandaloneLanguagesResponse> listStandaloneLanguages() {
+    var languages = EnabledLanguages.getStandaloneLanguages().stream().map(Language::name).sorted().toList();
+    return CompletableFuture.completedFuture(new SonarLintExtendedLanguageServer.ListStandaloneLanguagesResponse(languages));
   }
 
 }

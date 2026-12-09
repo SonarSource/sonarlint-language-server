@@ -31,6 +31,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -55,6 +56,7 @@ import org.sonarsource.sonarlint.core.rpc.protocol.backend.initialize.SonarQubeC
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.initialize.SslConfigurationDto;
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.log.LogLevel;
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.initialize.TelemetryClientConstantAttributesDto;
+import org.sonarsource.sonarlint.core.rpc.protocol.common.Language;
 import org.sonarsource.sonarlint.core.rpc.protocol.common.SonarCloudRegion;
 import org.sonarsource.sonarlint.ls.EnabledLanguages;
 import org.sonarsource.sonarlint.ls.SonarLintExtendedLanguageClient;
@@ -104,7 +106,8 @@ public final class BackendServiceFacade {
   }
 
   private InitializeParams toInitParams(SonarLintLanguageServerInitializationOptions initializationOptions, String appName, String clientVersion,
-    List<SonarQubeConnectionConfigurationDto> sonarQubeServerConnections, List<SonarCloudConnectionConfigurationDto> sonarQubeCloudConnections) {
+    List<SonarQubeConnectionConfigurationDto> sonarQubeServerConnections, List<SonarCloudConnectionConfigurationDto> sonarQubeCloudConnections,
+    Set<Language> standaloneEnabledLanguages) {
     var ideVersion = appName + " " + clientVersion;
     var productVersion = initializationOptions.productVersion();
     var userAgent = "SonarQube for IDE (SonarLint) - Visual Studio Code " + productVersion + " - " + clientVersion;
@@ -150,7 +153,8 @@ public final class BackendServiceFacade {
       languageSpecificRequirements,
       initializationOptions.automaticAnalysis(),
       null,
-      initializationOptions.showVerboseLogs() ? LogLevel.DEBUG : LogLevel.INFO);
+      initializationOptions.showVerboseLogs() ? LogLevel.DEBUG : LogLevel.INFO,
+      standaloneEnabledLanguages);
   }
 
   public void syncBackendLogLevel(LogLevel level) {
@@ -285,8 +289,9 @@ public final class BackendServiceFacade {
   }
 
   public void initialize(SonarLintLanguageServerInitializationOptions initializationOptions, String appName, String clientVersion,
-    List<SonarQubeConnectionConfigurationDto> sonarQubeServerConnections, List<SonarCloudConnectionConfigurationDto> sonarQubeCloudConnections) {
-    backendService.initialize(toInitParams(initializationOptions, appName, clientVersion, sonarQubeServerConnections, sonarQubeCloudConnections));
+    List<SonarQubeConnectionConfigurationDto> sonarQubeServerConnections, List<SonarCloudConnectionConfigurationDto> sonarQubeCloudConnections,
+    Set<Language> standaloneEnabledLanguages) {
+    backendService.initialize(toInitParams(initializationOptions, appName, clientVersion, sonarQubeServerConnections, sonarQubeCloudConnections, standaloneEnabledLanguages));
     backendService.addConfigurationScopes(new DidAddConfigurationScopesParams(List.of(rootConfigurationScope)));
   }
 
