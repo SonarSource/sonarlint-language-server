@@ -513,7 +513,7 @@ public class BackendService {
     return backend.getPluginService().getPluginStatuses(new GetPluginStatusesParams(configScopeId));
   }
 
-  public void setStandaloneEnabledLanguages(@Nullable Set<Language> standaloneEnabledLanguages) {
+  public void setStandaloneEnabledLanguages(Set<Language> standaloneEnabledLanguages) {
     backend.getPluginService().setStandaloneEnabledLanguages(new SetStandaloneEnabledLanguagesParams(standaloneEnabledLanguages));
   }
 

@@ -19,12 +19,15 @@
  */
 package org.sonarsource.sonarlint.ls.mediumtests;
 
-import java.nio.file.Files;
 import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.sonarsource.sonarlint.core.rpc.protocol.backend.plugin.PluginStateDto;
+import org.sonarsource.sonarlint.core.rpc.protocol.backend.plugin.PluginStatusDto;
+import org.sonarsource.sonarlint.core.rpc.protocol.common.Language;
+import org.sonarsource.sonarlint.ls.SonarLintExtendedLanguageServer.GetPluginStatusesParams;
 import org.sonarsource.sonarlint.ls.SonarLintExtendedLanguageServer.SetStandaloneEnabledLanguagesParams;
-import org.sonarsource.sonarlint.ls.settings.EnabledLanguagesStore;
-import org.sonarsource.sonarlint.ls.settings.SettingsManager;
 
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -35,18 +38,35 @@ import static org.awaitility.Awaitility.await;
  */
 class EnabledLanguagesMediumTests extends AbstractLanguageServerMediumTests {
 
+  @BeforeAll
+  static void initialize() throws Exception {
+    initialize(Map.of(
+      "telemetryStorage", "not/exists",
+      "productName", "SLCORE tests",
+      "productVersion", "0.1",
+      "showVerboseLogs", false,
+      "productKey", "productKey"));
+  }
+
   @Test
-  void setStandaloneEnabledLanguagesPersistsTheSelectionAndRestoresTheDefaults() {
-    var selectionFile = SettingsManager.getSonarLintUserHomeOverride().resolve(EnabledLanguagesStore.FILE_NAME);
-
-    lsProxy.setStandaloneEnabledLanguages(new SetStandaloneEnabledLanguagesParams(List.of("SECRETS")));
-    await().atMost(20, SECONDS).untilAsserted(() -> assertThat(selectionFile).content().isEqualTo("[\"SECRETS\"]"));
-
+  void setStandaloneEnabledLanguagesIsAppliedByTheBackend() {
     lsProxy.setStandaloneEnabledLanguages(new SetStandaloneEnabledLanguagesParams(List.of()));
-    await().atMost(20, SECONDS).untilAsserted(() -> assertThat(selectionFile).content().isEqualTo("[]"));
+    await().atMost(20, SECONDS).untilAsserted(() -> assertThat(stateOf(Language.JAVA)).isEqualTo(PluginStateDto.DISABLED));
 
+    lsProxy.setStandaloneEnabledLanguages(new SetStandaloneEnabledLanguagesParams(List.of("JAVA")));
+    await().atMost(20, SECONDS).untilAsserted(() -> assertThat(stateOf(Language.JAVA)).isNotEqualTo(PluginStateDto.DISABLED));
+
+    // a missing list restores the defaults (Secrets and Python), which do not include Java
     lsProxy.setStandaloneEnabledLanguages(new SetStandaloneEnabledLanguagesParams(null));
-    await().atMost(20, SECONDS).untilAsserted(() -> assertThat(Files.exists(selectionFile)).isFalse());
+    await().atMost(20, SECONDS).untilAsserted(() -> assertThat(stateOf(Language.JAVA)).isEqualTo(PluginStateDto.DISABLED));
+  }
+
+  private static PluginStateDto stateOf(Language language) throws Exception {
+    return lsProxy.getPluginStatuses(new GetPluginStatusesParams(null)).get(20, SECONDS).getPluginStatuses().stream()
+      .filter(status -> status.getLanguage() == language)
+      .map(PluginStatusDto::getState)
+      .findFirst()
+      .orElseThrow();
   }
 
 }

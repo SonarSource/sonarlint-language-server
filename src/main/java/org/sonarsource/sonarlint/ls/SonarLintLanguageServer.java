@@ -158,7 +158,6 @@ import org.sonarsource.sonarlint.ls.notebooks.NotebookDiagnosticPublisher;
 import org.sonarsource.sonarlint.ls.notebooks.OpenNotebooksCache;
 import org.sonarsource.sonarlint.ls.notebooks.VersionedOpenNotebook;
 import org.sonarsource.sonarlint.core.rpc.protocol.common.Language;
-import org.sonarsource.sonarlint.ls.settings.EnabledLanguagesStore;
 import org.sonarsource.sonarlint.ls.settings.SettingsManager;
 import org.sonarsource.sonarlint.ls.settings.WorkspaceFolderSettingsChangeListener;
 import org.sonarsource.sonarlint.ls.settings.WorkspaceSettingsChangeListener;
@@ -219,7 +218,6 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
 
   private final ModuleEventsProcessor moduleEventsProcessor;
   private final BackendServiceFacade backendServiceFacade;
-  private final EnabledLanguagesStore enabledLanguagesStore;
   private final CountDownLatch shutdownLatch;
 
   private final ExecutorService branchChangeEventExecutor;
@@ -256,8 +254,7 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
     var promotionalNotifications = new PromotionalNotifications(client);
     vsCodeClient = new SonarLintVSCodeClient(client, hostInfoProvider, lsLogOutput, taintVulnerabilitiesCache, dependencyRisksCache, skippedPluginsNotifier,
       promotionalNotifications, embeddedServerManager);
-    this.enabledLanguagesStore = new EnabledLanguagesStore(EnabledLanguagesStore.resolveUserHome(), lsLogOutput);
-    this.backendServiceFacade = new BackendServiceFacade(vsCodeClient, lsLogOutput, client, new EnabledLanguages(analyzers, lsLogOutput), enabledLanguagesStore);
+    this.backendServiceFacade = new BackendServiceFacade(vsCodeClient, lsLogOutput, client, new EnabledLanguages(analyzers, lsLogOutput));
     vsCodeClient.setBackendServiceFacade(backendServiceFacade);
     this.workspaceFoldersManager = new WorkspaceFoldersManager(lsLogOutput);
     this.diagnosticPublisher = new DiagnosticPublisher(client, taintVulnerabilitiesCache, issuesCache,
@@ -341,7 +338,8 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
         .forEach((connectionId, connectionSettings) -> sonarQubeCloudConnections.add(new SonarCloudConnectionConfigurationDto(connectionId, connectionSettings.getOrganizationKey(),
           connectionSettings.getRegion(), connectionSettings.isSmartNotificationsDisabled())));
 
-      backendServiceFacade.initialize(initializationOptions, appName, clientVersion, sonarQubeServerConnections, sonarQubeCloudConnections);
+      backendServiceFacade.initialize(initializationOptions, appName, clientVersion, sonarQubeServerConnections, sonarQubeCloudConnections,
+        EnabledLanguages.resolveEnabledLanguages(initializationOptions.standaloneEnabledLanguages(), lsLogOutput));
 
       hostInfoProvider.initialize(clientVersion, initializationOptions.workspaceName());
       diagnosticPublisher.initialize(initializationOptions.firstSecretDetected());
@@ -1184,10 +1182,8 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
 
   @Override
   public void setStandaloneEnabledLanguages(SonarLintExtendedLanguageServer.SetStandaloneEnabledLanguagesParams params) {
-    var enabledLanguages = EnabledLanguagesStore.parse(params.standaloneEnabledLanguages(), lsLogOutput);
-    enabledLanguagesStore.save(enabledLanguages);
-    var effective = enabledLanguages == null ? EnabledLanguages.defaultEnabledLanguages() : enabledLanguages;
-    backendServiceFacade.getBackendService().setStandaloneEnabledLanguages(effective);
+    var names = params == null ? null : params.standaloneEnabledLanguages();
+    backendServiceFacade.getBackendService().setStandaloneEnabledLanguages(EnabledLanguages.resolveEnabledLanguages(names, lsLogOutput));
   }
 
   @Override
