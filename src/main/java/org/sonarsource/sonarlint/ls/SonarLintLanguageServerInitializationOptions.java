@@ -41,8 +41,8 @@ public record SonarLintLanguageServerInitializationOptions(
   Map<String, Object> rules,
   Map<String, Object> connections,
   /**
-   * Languages the user wants analyzed in standalone mode, as {@code Language} enum names.
-   * {@code null} when the extension did not send a selection: the default languages stay enabled.
+   * Languages the user wants analyzed in standalone mode, as {@code Language} enum names. The extension owns this selection.
+   * {@code null} when the extension did not send one: the default languages are enabled.
    * An empty list means the user disabled every language.
    */
   @Nullable List<String> standaloneEnabledLanguages) {

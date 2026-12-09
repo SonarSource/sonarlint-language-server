@@ -839,7 +839,7 @@ public interface SonarLintExtendedLanguageServer extends LanguageServer {
   }
 
   @JsonNotification("sonarlint/setStandaloneEnabledLanguages")
-  void setStandaloneEnabledLanguages(SetStandaloneEnabledLanguagesParams params);
+  void setStandaloneEnabledLanguages(@Nullable SetStandaloneEnabledLanguagesParams params);
 
   record ListStandaloneLanguagesResponse(List<String> languages) {
   }

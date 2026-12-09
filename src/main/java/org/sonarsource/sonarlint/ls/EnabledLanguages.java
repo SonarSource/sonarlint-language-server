@@ -24,8 +24,11 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import javax.annotation.Nullable;
 import org.sonarsource.sonarlint.core.rpc.protocol.common.Language;
 import org.sonarsource.sonarlint.ls.log.LanguageClientLogger;
 
@@ -93,6 +96,33 @@ public class EnabledLanguages {
    */
   public static Set<Language> defaultEnabledLanguages() {
     return Set.of(Language.SECRETS, Language.PYTHON);
+  }
+
+  /**
+   * @param names {@code null} selects the default languages. Unknown names and languages outside the standalone catalog are skipped.
+   *              An empty list selects no language.
+   */
+  public static Set<Language> resolveEnabledLanguages(@Nullable List<String> names, LanguageClientLogger logOutput) {
+    if (names == null) {
+      return defaultEnabledLanguages();
+    }
+    return names.stream()
+      .map(name -> parseLanguage(name, logOutput))
+      .flatMap(Optional::stream)
+      .filter(STANDALONE_LANGUAGES::contains)
+      .collect(Collectors.toUnmodifiableSet());
+  }
+
+  public static Optional<Language> parseLanguage(@Nullable String name, LanguageClientLogger logOutput) {
+    if (name == null || name.isBlank()) {
+      return Optional.empty();
+    }
+    try {
+      return Optional.of(Language.valueOf(name.trim()));
+    } catch (IllegalArgumentException e) {
+      logOutput.warn(format("Ignoring unknown language '%s'", name));
+      return Optional.empty();
+    }
   }
 
   public Set<Path> getEmbeddedPluginsPaths() {

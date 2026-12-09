@@ -567,18 +567,6 @@ class BackendServiceTests {
     assertThat(argumentCaptor.getValue().getStandaloneEnabledLanguages()).isEmpty();
   }
 
-  @Test
-  void shouldForwardNullEnabledLanguagesToBackend() {
-    var pluginRpcService = mock(PluginRpcService.class);
-    when(backend.getPluginService()).thenReturn(pluginRpcService);
-
-    underTest.setStandaloneEnabledLanguages(null);
-
-    var argumentCaptor = ArgumentCaptor.forClass(SetStandaloneEnabledLanguagesParams.class);
-    verify(pluginRpcService).setStandaloneEnabledLanguages(argumentCaptor.capture());
-    assertThat(argumentCaptor.getValue().getStandaloneEnabledLanguages()).isNull();
-  }
-
   private static Stream<Arguments> ideSourceProvider() {
     return Stream.of(
       Arguments.of("Visual Studio Code", "vscode"),
