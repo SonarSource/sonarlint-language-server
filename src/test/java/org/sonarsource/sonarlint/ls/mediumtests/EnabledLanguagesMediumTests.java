@@ -19,12 +19,15 @@
  */
 package org.sonarsource.sonarlint.ls.mediumtests;
 
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import org.eclipse.lsp4j.WorkspaceFolder;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.plugin.PluginStateDto;
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.plugin.PluginStatusDto;
+import org.sonarsource.sonarlint.core.rpc.protocol.client.language.LanguageEnablementTrigger;
 import org.sonarsource.sonarlint.core.rpc.protocol.common.Language;
 import org.sonarsource.sonarlint.ls.SonarLintExtendedLanguageServer.GetPluginStatusesParams;
 import org.sonarsource.sonarlint.ls.SonarLintExtendedLanguageServer.SetStandaloneEnabledLanguagesParams;
@@ -38,14 +41,17 @@ import static org.awaitility.Awaitility.await;
  */
 class EnabledLanguagesMediumTests extends AbstractLanguageServerMediumTests {
 
+  private static Path analysisDir;
+
   @BeforeAll
   static void initialize() throws Exception {
+    analysisDir = makeStaticTempDir();
     initialize(Map.of(
       "telemetryStorage", "not/exists",
       "productName", "SLCORE tests",
       "productVersion", "0.1",
       "showVerboseLogs", false,
-      "productKey", "productKey"));
+      "productKey", "productKey"), new WorkspaceFolder(analysisDir.toUri().toString(), "AnalysisDir"));
   }
 
   @Test
@@ -59,6 +65,20 @@ class EnabledLanguagesMediumTests extends AbstractLanguageServerMediumTests {
     // a missing list restores the defaults (Secrets and Python), which do not include Java
     lsProxy.setStandaloneEnabledLanguages(new SetStandaloneEnabledLanguagesParams(null));
     await().atMost(20, SECONDS).untilAsserted(() -> assertThat(stateOf(Language.JAVA)).isEqualTo(PluginStateDto.DISABLED));
+  }
+
+  @Test
+  void openingAFileOfADisabledLanguageSuggestsEnablingIt() throws Exception {
+    lsProxy.setStandaloneEnabledLanguages(new SetStandaloneEnabledLanguagesParams(List.of("SECRETS")));
+    await().atMost(20, SECONDS).untilAsserted(() -> assertThat(stateOf(Language.JAVA)).isEqualTo(PluginStateDto.DISABLED));
+
+    didOpen(getUri("Foo.java", analysisDir), "java", "public class Foo {}");
+
+    await().atMost(20, SECONDS).untilAsserted(() -> assertThat(client.suggestedLanguages)
+      .anySatisfy(suggestion -> {
+        assertThat(suggestion.getLanguages()).contains(Language.JAVA);
+        assertThat(suggestion.getTrigger()).isEqualTo(LanguageEnablementTrigger.FILE_OPENED);
+      }));
   }
 
   private static PluginStateDto stateOf(Language language) throws Exception {
