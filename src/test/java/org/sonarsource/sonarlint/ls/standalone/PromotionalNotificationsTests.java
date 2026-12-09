@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.sonarsource.sonarlint.core.rpc.protocol.client.language.LanguageEnablementTrigger;
 import org.sonarsource.sonarlint.core.rpc.protocol.common.Language;
 import org.sonarsource.sonarlint.ls.SonarLintExtendedLanguageClient;
 import org.sonarsource.sonarlint.ls.standalone.notifications.PromotionalNotifications;
@@ -57,5 +58,16 @@ class PromotionalNotificationsTests {
     underTest.promoteExtraEnabledLanguagesInConnectedMode(Set.of(Language.PLSQL));
 
     verify(client).maybeShowWiderLanguageSupportNotification(List.of("PL/SQL"));
+  }
+
+  @Test
+  void shouldForwardSuggestEnablingLanguages() {
+    underTest.suggestEnablingLanguages("file:///workspace", Set.of(Language.JS, Language.JAVA), LanguageEnablementTrigger.PROJECT_FILES);
+
+    var captor = ArgumentCaptor.forClass(SonarLintExtendedLanguageClient.SuggestEnablingLanguagesParams.class);
+    verify(client).suggestEnablingLanguages(captor.capture());
+    assertThat(captor.getValue().configurationScopeId()).isEqualTo("file:///workspace");
+    assertThat(captor.getValue().languages()).containsExactly("JAVA", "JS");
+    assertThat(captor.getValue().trigger()).isEqualTo("PROJECT_FILES");
   }
 }
