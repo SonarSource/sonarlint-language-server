@@ -101,6 +101,7 @@ import org.sonarsource.sonarlint.core.rpc.protocol.client.binding.AssistBindingP
 import org.sonarsource.sonarlint.core.rpc.protocol.client.binding.SuggestBindingParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.connection.SuggestConnectionParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.embeddedserver.EmbeddedServerStartedParams;
+import org.sonarsource.sonarlint.core.rpc.protocol.client.language.SuggestEnablingLanguagesParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.plugin.DidChangePluginStatusesParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.common.Language;
 import org.sonarsource.sonarlint.ls.EnabledLanguages;
@@ -384,6 +385,7 @@ public abstract class AbstractLanguageServerMediumTests {
     boolean shouldAnalyseFile = true;
     boolean isOpenInEditor = true;
     final AtomicInteger needCompilationDatabaseCalls = new AtomicInteger();
+    final Queue<SuggestEnablingLanguagesParams> suggestedLanguages = new ConcurrentLinkedQueue<>();
     final Set<String> openedLinks = new HashSet<>();
     final Set<MessageParams> shownMessages = new HashSet<>();
     final Map<String, NewCodeDefinitionDto> newCodeDefinitionCache = new HashMap<>();
@@ -393,6 +395,7 @@ public abstract class AbstractLanguageServerMediumTests {
       hotspots.clear();
       logs.clear();
       shownMessages.clear();
+      suggestedLanguages.clear();
       globalSettings = new HashMap<>();
       setDisableTelemetry(globalSettings, true);
       folderSettings.clear();
@@ -703,6 +706,11 @@ public abstract class AbstractLanguageServerMediumTests {
     @Override
     public void didChangePluginStatuses(DidChangePluginStatusesParams params) {
       // NOP
+    }
+
+    @Override
+    public void suggestEnablingLanguages(SuggestEnablingLanguagesParams params) {
+      suggestedLanguages.add(params);
     }
 
   }
