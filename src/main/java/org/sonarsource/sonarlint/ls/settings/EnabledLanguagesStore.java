@@ -31,7 +31,6 @@ import java.nio.file.StandardCopyOption;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
-import javax.annotation.CheckForNull;
 import javax.annotation.Nullable;
 import org.sonarsource.sonarlint.core.rpc.protocol.common.Language;
 import org.sonarsource.sonarlint.ls.EnabledLanguages;
@@ -141,25 +140,27 @@ public final class EnabledLanguagesStore {
    * Initialization options omit the field when the extension has nothing to say. A persisted selection is then kept.
    * An explicit list, including an empty one, replaces the persisted selection.
    */
-  @CheckForNull
   public synchronized Set<Language> resolveFromInitialization(@Nullable List<String> fromInitialization) {
-    if (fromInitialization != null) {
-      var parsed = parse(fromInitialization, logOutput);
-      save(parsed);
-      return parsed;
-    }
-    return load();
+    return fromInitialization == null ? load() : update(fromInitialization);
   }
 
   /**
-   * @return {@code null} when {@code names} is {@code null}. An empty set when {@code names} is empty.
-   *         Unknown names are skipped.
+   * Persists the selection the user just made.
+   *
+   * @param names {@code null} restores the default languages: the saved file is deleted
+   * @return the languages now enabled. An empty set when {@code names} is empty. Unknown names are skipped.
    */
-  @CheckForNull
-  public static Set<Language> parse(@Nullable List<String> names, LanguageClientLogger logOutput) {
+  public synchronized Set<Language> update(@Nullable List<String> names) {
     if (names == null) {
-      return null;
+      save(null);
+      return EnabledLanguages.defaultEnabledLanguages();
     }
+    var parsed = parse(names, logOutput);
+    save(parsed);
+    return parsed;
+  }
+
+  public static Set<Language> parse(List<String> names, LanguageClientLogger logOutput) {
     var parsed = EnumSet.noneOf(Language.class);
     for (var name : names) {
       if (name == null || name.isBlank()) {

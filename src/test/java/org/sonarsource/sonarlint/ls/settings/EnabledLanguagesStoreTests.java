@@ -95,8 +95,19 @@ class EnabledLanguagesStoreTests {
   }
 
   @Test
-  void nullNamesMeanNoSelection() {
-    assertThat(EnabledLanguagesStore.parse(null, log)).isNull();
+  void nullUpdateDeletesTheFileAndReturnsTheDefaults() {
+    store.save(EnumSet.of(Language.JAVA));
+
+    assertThat(store.update(null)).containsExactlyInAnyOrder(Language.SECRETS, Language.PYTHON);
+    assertThat(store.file()).doesNotExist();
+  }
+
+  @Test
+  void updatePersistsAndReturnsTheParsedSelection() {
+    assertThat(store.update(List.of("JAVA", "NOT_A_LANGUAGE"))).containsExactly(Language.JAVA);
+    assertThat(store.load()).containsExactly(Language.JAVA);
+    assertThat(store.update(List.of())).isEmpty();
+    assertThat(store.load()).isEmpty();
   }
 
   @Test
