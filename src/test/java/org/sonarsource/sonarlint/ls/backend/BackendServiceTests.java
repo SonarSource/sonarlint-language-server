@@ -21,6 +21,7 @@ package org.sonarsource.sonarlint.ls.backend;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
@@ -73,6 +74,8 @@ import org.sonarsource.sonarlint.core.rpc.protocol.backend.labs.IdeLabsRpcServic
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.labs.JoinIdeLabsProgramParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.plugin.GetPluginStatusesParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.plugin.PluginRpcService;
+import org.sonarsource.sonarlint.core.rpc.protocol.backend.plugin.SetStandaloneEnabledLanguagesParams;
+import org.sonarsource.sonarlint.core.rpc.protocol.common.Language;
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.remediation.aicodefix.AiCodeFixRpcService;
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.remediation.aicodefix.SuggestFixParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.sca.ChangeDependencyRiskStatusParams;
@@ -537,6 +540,43 @@ class BackendServiceTests {
     var argumentCaptor = ArgumentCaptor.forClass(GetPluginStatusesParams.class);
     verify(pluginRpcService).getPluginStatuses(argumentCaptor.capture());
     assertThat(argumentCaptor.getValue().getConfigurationScopeId()).isNull();
+  }
+
+  @Test
+  void shouldForwardSetEnabledLanguagesToBackend() {
+    var pluginRpcService = mock(PluginRpcService.class);
+    when(backend.getPluginService()).thenReturn(pluginRpcService);
+    var enabled = Set.of(Language.JAVA, Language.PYTHON);
+
+    underTest.setStandaloneEnabledLanguages(enabled);
+
+    var argumentCaptor = ArgumentCaptor.forClass(SetStandaloneEnabledLanguagesParams.class);
+    verify(pluginRpcService).setStandaloneEnabledLanguages(argumentCaptor.capture());
+    assertThat(argumentCaptor.getValue().getStandaloneEnabledLanguages()).containsExactlyInAnyOrder(Language.JAVA, Language.PYTHON);
+  }
+
+  @Test
+  void shouldForwardEmptyEnabledLanguagesToBackend() {
+    var pluginRpcService = mock(PluginRpcService.class);
+    when(backend.getPluginService()).thenReturn(pluginRpcService);
+
+    underTest.setStandaloneEnabledLanguages(Set.of());
+
+    var argumentCaptor = ArgumentCaptor.forClass(SetStandaloneEnabledLanguagesParams.class);
+    verify(pluginRpcService).setStandaloneEnabledLanguages(argumentCaptor.capture());
+    assertThat(argumentCaptor.getValue().getStandaloneEnabledLanguages()).isEmpty();
+  }
+
+  @Test
+  void shouldForwardNullEnabledLanguagesToBackend() {
+    var pluginRpcService = mock(PluginRpcService.class);
+    when(backend.getPluginService()).thenReturn(pluginRpcService);
+
+    underTest.setStandaloneEnabledLanguages(null);
+
+    var argumentCaptor = ArgumentCaptor.forClass(SetStandaloneEnabledLanguagesParams.class);
+    verify(pluginRpcService).setStandaloneEnabledLanguages(argumentCaptor.capture());
+    assertThat(argumentCaptor.getValue().getStandaloneEnabledLanguages()).isNull();
   }
 
   private static Stream<Arguments> ideSourceProvider() {

@@ -1271,6 +1271,13 @@ class LanguageServerMediumTests extends AbstractLanguageServerMediumTests {
     assertThatCode(() -> lsProxy.supportedLanguagesPanelCtaClicked()).doesNotThrowAnyException();
   }
 
+  @Test
+  void listStandaloneLanguagesReturnsTheCatalog() throws Exception {
+    var languages = lsProxy.listStandaloneLanguages().get(20, SECONDS).languages();
+
+    assertThat(languages).contains("JAVA", "SECRETS").doesNotContain("TEXT");
+  }
+
   private static void mockSupportedServerVersion() {
     mockWebServerExtension.addStringResponse("/api/system/status", "{\"status\": \"UP\", \"version\": \"2025.1\", \"id\": \"xzy\"}");
   }
