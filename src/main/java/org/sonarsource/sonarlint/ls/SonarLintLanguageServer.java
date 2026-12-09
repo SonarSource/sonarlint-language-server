@@ -1193,4 +1193,16 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
     return CompletableFuture.completedFuture(new SonarLintExtendedLanguageServer.ListStandaloneLanguagesResponse(languages));
   }
 
+  @Override
+  public void retryLanguageDownload(String language) {
+    Language parsed;
+    try {
+      parsed = Language.valueOf(language.trim());
+    } catch (IllegalArgumentException e) {
+      lsLogOutput.warn(format("Ignoring retry for unknown language '%s'", language));
+      return;
+    }
+    backendServiceFacade.getBackendService().retryDownload(parsed);
+  }
+
 }
