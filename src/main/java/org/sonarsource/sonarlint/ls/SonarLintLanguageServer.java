@@ -32,6 +32,7 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -1188,7 +1189,10 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
 
   @Override
   public CompletableFuture<SonarLintExtendedLanguageServer.ListStandaloneLanguagesResponse> listStandaloneLanguages() {
-    var languages = EnabledLanguages.getStandaloneLanguages().stream().map(Language::name).sorted().toList();
+    var languages = EnabledLanguages.getStandaloneLanguages().stream()
+      .map(language -> new SonarLintExtendedLanguageServer.StandaloneLanguage(language, language.name(), EnabledLanguages.displayName(language)))
+      .sorted(Comparator.comparing(SonarLintExtendedLanguageServer.StandaloneLanguage::key))
+      .toList();
     return CompletableFuture.completedFuture(new SonarLintExtendedLanguageServer.ListStandaloneLanguagesResponse(languages));
   }
 
