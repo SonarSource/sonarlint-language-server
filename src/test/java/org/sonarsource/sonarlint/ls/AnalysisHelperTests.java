@@ -46,11 +46,13 @@ import org.sonarsource.sonarlint.ls.settings.WorkspaceFolderSettings;
 import testutils.SonarLintLogTester;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.sonarsource.sonarlint.ls.backend.BackendService.ROOT_CONFIGURATION_SCOPE;
 
 class AnalysisHelperTests {
 
@@ -66,6 +68,7 @@ class AnalysisHelperTests {
   private final WorkspaceFoldersManager workspaceFoldersManager = mock(WorkspaceFoldersManager.class);
   private final OpenFilesCache openFilesCache = mock(OpenFilesCache.class);
   private final ConfigurationScopeManager scopeManager = mock(ConfigurationScopeManager.class);
+  private final SettingsManager settingsManager = mock(SettingsManager.class);
   private WorkspaceFolderWrapper folder;
   private AnalysisHelper underTest;
 
@@ -73,9 +76,22 @@ class AnalysisHelperTests {
   void prepare() {
     folder = new WorkspaceFolderWrapper(basedir.toUri(), new WorkspaceFolder(basedir.toUri().toString(), "folder"), logTester.getLogger());
     when(workspaceFoldersManager.findFolderForFile(any())).thenReturn(Optional.of(folder));
-    underTest = new AnalysisHelper(client, logTester.getLogger(), workspaceFoldersManager, mock(JavaConfigCache.class), mock(SettingsManager.class),
+    underTest = new AnalysisHelper(client, logTester.getLogger(), workspaceFoldersManager, mock(JavaConfigCache.class), settingsManager,
       mock(IssuesCache.class), mock(HotspotsCache.class), mock(DiagnosticPublisher.class), mock(OpenNotebooksCache.class),
       mock(NotebookDiagnosticPublisher.class), openFilesCache, scopeManager);
+  }
+
+  @Test
+  void analysis_outside_a_workspace_folder_requires_default_folder_settings() {
+    when(settingsManager.getCurrentDefaultFolderSettings()).thenReturn(null, settingsWithCompileCommands("/standalone/compile_commands.json"));
+    var files = List.of(basedir.resolve("main.c").toUri());
+
+    assertThatIllegalStateException().isThrownBy(() -> underTest.getInferredAnalysisProperties(ROOT_CONFIGURATION_SCOPE, files))
+      .withMessage("Cannot analyze files outside a workspace folder until settings are loaded");
+
+    var properties = underTest.getInferredAnalysisProperties(ROOT_CONFIGURATION_SCOPE, files);
+
+    assertThat(properties).containsEntry(COMPILE_COMMANDS_PROPERTY, "/standalone/compile_commands.json");
   }
 
   @Test

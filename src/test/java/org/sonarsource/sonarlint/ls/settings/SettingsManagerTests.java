@@ -27,6 +27,7 @@ import com.google.gson.JsonPrimitive;
 import java.io.File;
 import java.net.URI;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Collections;
@@ -150,7 +151,7 @@ class SettingsManagerTests {
     var backendFacade = mock(BackendServiceFacade.class);
     backendService = mock(BackendService.class);
     when(backendFacade.getBackendService()).thenReturn(backendService);
-    underTest = new SettingsManager(client, foldersManager, new ImmediateExecutorService(), backendFacade, logTester.getLogger());
+    underTest = new SettingsManager(client, foldersManager, new ImmediateExecutorService(), backendFacade, logTester.getLogger(), Duration.ofMinutes(1));
     underTest = spy(underTest);
   }
 
