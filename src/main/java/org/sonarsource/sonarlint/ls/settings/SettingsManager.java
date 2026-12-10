@@ -29,7 +29,9 @@ import java.net.URI;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -41,6 +43,8 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import javax.annotation.CheckForNull;
 import javax.annotation.Nullable;
@@ -104,11 +108,9 @@ public class SettingsManager implements WorkspaceFolderLifecycleListener {
   private final SonarLintExtendedLanguageClient client;
   private final WorkspaceFoldersManager foldersManager;
 
-  private WorkspaceSettings currentSettings = null;
+  private final AtomicReference<LoadedSettings> loadedSettings = new AtomicReference<>();
   private final CountDownLatch initLatch = new CountDownLatch(1);
-  // Setting that are normally specific per workspace folder, but we also keep a cache of global values to analyze files outside any
-  // workspace
-  private WorkspaceFolderSettings currentDefaultSettings = null;
+  private final Duration initTimeout;
 
   private final ExecutorService executor;
   private final List<WorkspaceSettingsChangeListener> globalListeners = new ArrayList<>();
@@ -118,16 +120,21 @@ public class SettingsManager implements WorkspaceFolderLifecycleListener {
 
   public SettingsManager(SonarLintExtendedLanguageClient client, WorkspaceFoldersManager foldersManager,
     BackendServiceFacade backendServiceFacade, LanguageClientLogger logOutput) {
-    this(client, foldersManager, Executors.newCachedThreadPool(Utils.threadFactory("SonarLint settings manager", false)), backendServiceFacade, logOutput);
+    this(client, foldersManager, Executors.newCachedThreadPool(Utils.threadFactory("SonarLint settings manager", false)), backendServiceFacade, logOutput,
+      Duration.ofMinutes(1));
   }
 
   SettingsManager(SonarLintExtendedLanguageClient client, WorkspaceFoldersManager foldersManager,
-    ExecutorService executor, BackendServiceFacade backendServiceFacade, LanguageClientLogger logOutput) {
+    ExecutorService executor, BackendServiceFacade backendServiceFacade, LanguageClientLogger logOutput, Duration initTimeout) {
     this.client = client;
     this.foldersManager = foldersManager;
     this.executor = executor;
     this.backendServiceFacade = backendServiceFacade;
     this.logOutput = logOutput;
+    this.initTimeout = initTimeout;
+  }
+
+  private record LoadedSettings(WorkspaceSettings workspace, WorkspaceFolderSettings defaultFolder) {
   }
 
   public static void setSonarLintUserHomeOverride(Path sonarLintUserHomeOverride) {
@@ -142,56 +149,43 @@ public class SettingsManager implements WorkspaceFolderLifecycleListener {
    * Get workspace level settings, waiting for them to be initialized
    */
   public WorkspaceSettings getCurrentSettings() {
-    try {
-      if (initLatch.await(1, TimeUnit.MINUTES)) {
-        return currentSettings;
-      }
-    } catch (InterruptedException e) {
-      interrupted(e, logOutput);
-    }
-    throw new IllegalStateException("Unable to get settings in time");
-  }
-
-  public Map<String, StandaloneRuleConfigDto> getStandaloneRuleConfigByKey() {
-    var standaloneRuleConfigByKey = new HashMap<String, StandaloneRuleConfigDto>();
-    currentSettings.getIncludedRules().forEach((ruleKey -> addRulesToConfig(ruleKey, standaloneRuleConfigByKey, true)));
-    currentSettings.getExcludedRules().forEach((ruleKey -> addRulesToConfig(ruleKey, standaloneRuleConfigByKey, false)));
-    return standaloneRuleConfigByKey;
-  }
-
-  public static Map<String, StandaloneRuleConfigDto> getStandaloneRuleConfigByKey(RulesConfiguration initialRulesConfiguration) {
-    var standaloneRuleConfigByKey = new HashMap<String, StandaloneRuleConfigDto>();
-    initialRulesConfiguration.includedRules().forEach((ruleKey -> {
-      var ruleParams = initialRulesConfiguration.ruleParameters().get(ruleKey);
-      var sanitizedParams = ruleParams != null ? ruleParams : Map.<String, String>of();
-      standaloneRuleConfigByKey.put(ruleKey.toString(), new StandaloneRuleConfigDto(true, sanitizedParams));
-    }));
-    initialRulesConfiguration.excludedRules().forEach((ruleKey -> {
-      var ruleParams = initialRulesConfiguration.ruleParameters().get(ruleKey);
-      var sanitizedParams = ruleParams != null ? ruleParams : Map.<String, String>of();
-      standaloneRuleConfigByKey.put(ruleKey.toString(), new StandaloneRuleConfigDto(false, sanitizedParams));
-    }));
-    return standaloneRuleConfigByKey;
-  }
-
-  private void addRulesToConfig(RuleKey ruleKey, HashMap<String, StandaloneRuleConfigDto> standaloneRuleConfigByKey, boolean isActive) {
-    var params = currentSettings.getRuleParameters().get(ruleKey);
-    var sanitizedParams = params != null ? params : Map.<String, String>of();
-    standaloneRuleConfigByKey.put(ruleKey.toString(), new StandaloneRuleConfigDto(isActive, sanitizedParams));
+    return awaitLoadedSettings().workspace();
   }
 
   /**
-   * Get default workspace folder level settings, waiting for them to be initialized
+   * Get the default folder settings for files outside a workspace folder, waiting for them to be initialized
    */
   public WorkspaceFolderSettings getCurrentDefaultFolderSettings() {
+    return awaitLoadedSettings().defaultFolder();
+  }
+
+  private LoadedSettings awaitLoadedSettings() {
     try {
-      if (initLatch.await(1, TimeUnit.MINUTES)) {
-        return currentDefaultSettings;
+      if (initLatch.await(initTimeout.toNanos(), TimeUnit.NANOSECONDS)) {
+        return loadedSettings.get();
       }
     } catch (InterruptedException e) {
       interrupted(e, logOutput);
     }
     throw new IllegalStateException("Unable to get settings in time");
+  }
+
+  public static Map<String, StandaloneRuleConfigDto> getStandaloneRuleConfigByKey(RulesConfiguration initialRulesConfiguration) {
+    return getStandaloneRuleConfigByKey(initialRulesConfiguration.includedRules(), initialRulesConfiguration.excludedRules(), initialRulesConfiguration.ruleParameters());
+  }
+
+  private static Map<String, StandaloneRuleConfigDto> getStandaloneRuleConfigByKey(Collection<RuleKey> includedRules, Collection<RuleKey> excludedRules,
+    Map<RuleKey, Map<String, String>> ruleParameters) {
+    var standaloneRuleConfigByKey = new HashMap<String, StandaloneRuleConfigDto>();
+    includedRules.forEach(ruleKey -> addRuleToConfig(ruleKey, ruleParameters, standaloneRuleConfigByKey, true));
+    excludedRules.forEach(ruleKey -> addRuleToConfig(ruleKey, ruleParameters, standaloneRuleConfigByKey, false));
+    return standaloneRuleConfigByKey;
+  }
+
+  private static void addRuleToConfig(RuleKey ruleKey, Map<RuleKey, Map<String, String>> ruleParameters,
+    Map<String, StandaloneRuleConfigDto> standaloneRuleConfigByKey, boolean isActive) {
+    var params = ruleParameters.get(ruleKey);
+    standaloneRuleConfigByKey.put(ruleKey.toString(), new StandaloneRuleConfigDto(isActive, params != null ? params : Map.of()));
   }
 
   public void didChangeConfiguration() {
@@ -199,22 +193,23 @@ public class SettingsManager implements WorkspaceFolderLifecycleListener {
       try {
         var workspaceSettingsMap = requestSonarLintAndOmnisharpConfigurationAsync(null).get(1, TimeUnit.MINUTES);
         var newWorkspaceSettings = parseSettings(workspaceSettingsMap);
-        var oldWorkspaceSettings = currentSettings;
-        this.currentSettings = newWorkspaceSettings;
-        var newDefaultFolderSettings = parseFolderSettings(workspaceSettingsMap, null);
-        var oldDefaultFolderSettings = currentDefaultSettings;
-        this.currentDefaultSettings = newDefaultFolderSettings;
+        var serverConnections = newWorkspaceSettings.getServerConnections();
+        var newDefaultFolderSettings = parseFolderSettings(workspaceSettingsMap, null, serverConnections);
+        var previous = loadedSettings.getAndSet(new LoadedSettings(newWorkspaceSettings, newDefaultFolderSettings));
 
         // Count down the latch immediately after settings are set to allow getCurrentSettings() calls
         // from listeners and other components
         initLatch.countDown();
 
+        var oldWorkspaceSettings = previous != null ? previous.workspace() : null;
+        var oldDefaultFolderSettings = previous != null ? previous.defaultFolder() : null;
         notifyChangeClientNodeJsPathIfNeeded(oldWorkspaceSettings, newWorkspaceSettings);
         notifyAutomaticAnalysisEnablementChangeIfNeeded(oldWorkspaceSettings, newWorkspaceSettings);
-        backendServiceFacade.getBackendService().didChangeConnections(this.currentSettings.getServerConnections());
-        backendServiceFacade.getBackendService().updateStandaloneRulesConfiguration(getStandaloneRuleConfigByKey());
+        backendServiceFacade.getBackendService().didChangeConnections(serverConnections);
+        backendServiceFacade.getBackendService().updateStandaloneRulesConfiguration(getStandaloneRuleConfigByKey(
+          newWorkspaceSettings.getIncludedRules(), newWorkspaceSettings.getExcludedRules(), newWorkspaceSettings.getRuleParameters()));
 
-        foldersManager.getAll().forEach(f -> updateWorkspaceFolderSettings(f, true));
+        foldersManager.getAll().forEach(f -> updateWorkspaceFolderSettings(f, true, () -> serverConnections));
         foldersManager.initialized();
         notifyListeners(newWorkspaceSettings, oldWorkspaceSettings, newDefaultFolderSettings, oldDefaultFolderSettings);
       } catch (InterruptedException e) {
@@ -394,10 +389,11 @@ public class SettingsManager implements WorkspaceFolderLifecycleListener {
     return configItem;
   }
 
-  private void updateWorkspaceFolderSettings(WorkspaceFolderWrapper f, boolean notifyOnChange) {
+  private void updateWorkspaceFolderSettings(WorkspaceFolderWrapper f, boolean notifyOnChange,
+    Supplier<Map<String, ServerConnectionSettings>> serverConnectionsSupplier) {
     try {
       var folderSettingsMap = requestSonarLintAndOmnisharpConfigurationAsync(f.getUri()).get();
-      var newSettings = parseFolderSettings(folderSettingsMap, f.getUri());
+      var newSettings = parseFolderSettings(folderSettingsMap, f.getUri(), serverConnectionsSupplier.get());
       var old = f.getRawSettings();
       if (!Objects.equals(old, newSettings)) {
         f.setSettings(newSettings);
@@ -577,8 +573,8 @@ public class SettingsManager implements WorkspaceFolderLifecycleListener {
     }
   }
 
-  // Visible for testing
-  WorkspaceFolderSettings parseFolderSettings(Map<String, Object> params, @Nullable URI workspaceFolderUri) {
+  private WorkspaceFolderSettings parseFolderSettings(Map<String, Object> params, @Nullable URI workspaceFolderUri,
+    Map<String, ServerConnectionSettings> serverConnections) {
     var testFilePattern = (String) params.get(TEST_FILE_PATTERN);
     var pathToCompileCommands = (String) params.get(PATH_TO_COMPILE_COMMANDS);
     var analyzerProperties = (Map<String, String>) params.getOrDefault(ANALYZER_PROPERTIES, Map.of());
@@ -594,16 +590,16 @@ public class SettingsManager implements WorkspaceFolderLifecycleListener {
         projectKey = projectBinding.get("projectKey");
         connectionId = projectBinding.getOrDefault(SERVER_ID, projectBinding.get(CONNECTION_ID));
         if (isBlank(connectionId)) {
-          if (currentSettings.getServerConnections().isEmpty()) {
+          if (serverConnections.isEmpty()) {
             logOutput.error("No SonarQube (Server, Cloud) connections defined for your binding. Please update your settings.");
-          } else if (currentSettings.getServerConnections().size() == 1) {
-            connectionId = currentSettings.getServerConnections().keySet().iterator().next();
+          } else if (serverConnections.size() == 1) {
+            connectionId = serverConnections.keySet().iterator().next();
           } else {
             logOutput.error(format("Multiple connections defined in your settings. Please specify a 'connectionId' in your binding with one of [%s] to disambiguate.",
-              String.join(",", currentSettings.getServerConnections().keySet())));
+              String.join(",", serverConnections.keySet())));
             connectionId = null;
           }
-        } else if (!currentSettings.getServerConnections().containsKey(connectionId)) {
+        } else if (!serverConnections.containsKey(connectionId)) {
           logOutput.error(format("No SonarQube (Server, Cloud) connections defined for your binding with id '%s'. Please update your settings.", connectionId));
         }
       }
@@ -655,7 +651,7 @@ public class SettingsManager implements WorkspaceFolderLifecycleListener {
 
   @Override
   public void added(WorkspaceFolderWrapper added) {
-    executor.execute(() -> updateWorkspaceFolderSettings(added, false));
+    executor.execute(() -> updateWorkspaceFolderSettings(added, false, () -> getCurrentSettings().getServerConnections()));
   }
 
   public void shutdown() {

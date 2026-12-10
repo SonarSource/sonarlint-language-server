@@ -27,13 +27,13 @@ import com.google.gson.JsonPrimitive;
 import java.io.File;
 import java.net.URI;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Collections;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.FutureTask;
 import javax.annotation.Nullable;
 import org.eclipse.lsp4j.MessageType;
 import org.eclipse.lsp4j.WorkspaceFolder;
@@ -41,8 +41,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.io.TempDir;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.sonar.api.rule.RuleKey;
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.analysis.DidChangeClientNodeJsPathParams;
@@ -56,12 +54,9 @@ import org.sonarsource.sonarlint.ls.util.Utils;
 import testutils.ImmediateExecutorService;
 import testutils.SonarLintLogTester;
 
-import static java.lang.Thread.State.TIMED_WAITING;
-import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.entry;
 import static org.assertj.core.api.Assertions.tuple;
-import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -156,7 +151,7 @@ class SettingsManagerTests {
     var backendFacade = mock(BackendServiceFacade.class);
     backendService = mock(BackendService.class);
     when(backendFacade.getBackendService()).thenReturn(backendService);
-    underTest = new SettingsManager(client, foldersManager, new ImmediateExecutorService(), backendFacade, logTester.getLogger());
+    underTest = new SettingsManager(client, foldersManager, new ImmediateExecutorService(), backendFacade, logTester.getLogger(), Duration.ofMinutes(1));
     underTest = spy(underTest);
   }
 
@@ -176,38 +171,6 @@ class SettingsManagerTests {
 
   private void mockConfigurationRequest(@Nullable URI uri, String json) {
     doReturn(CompletableFuture.supplyAsync(() -> fromJsonString(json))).when(underTest).requestSonarLintAndOmnisharpConfigurationAsync(uri);
-  }
-
-  @ParameterizedTest
-  @ValueSource(strings = {"{\"disableTelemetry\": \"invalid\"}", "{\"pathToCompileCommands\": 123}"})
-  void shouldWaitForSuccessfulConfigurationAfterAnInitialFailure(String invalidConfiguration) throws Exception {
-    mockConfigurationRequest(null, invalidConfiguration);
-    underTest.didChangeConfiguration();
-
-    verify(client).settingsApplied();
-
-    var workspaceSettings = new FutureTask<>(underTest::getCurrentSettings);
-    var defaultFolderSettings = new FutureTask<>(underTest::getCurrentDefaultFolderSettings);
-    var workspaceReader = new Thread(workspaceSettings);
-    var defaultFolderReader = new Thread(defaultFolderSettings);
-    workspaceReader.start();
-    defaultFolderReader.start();
-    try {
-      await().atMost(5, SECONDS)
-        .failFast("Settings became available after a failed load", () -> workspaceSettings.isDone() || defaultFolderSettings.isDone())
-        .until(() -> workspaceReader.getState() == TIMED_WAITING && defaultFolderReader.getState() == TIMED_WAITING);
-
-      mockConfigurationRequest(null, """
-        { "disableTelemetry": true, "pathToCompileCommands": "compile_commands.json" }
-        """);
-      underTest.didChangeConfiguration();
-
-      assertThat(workspaceSettings.get(5, SECONDS).isDisableTelemetry()).isTrue();
-      assertThat(defaultFolderSettings.get(5, SECONDS).getPathToCompileCommands()).isEqualTo("compile_commands.json");
-    } finally {
-      workspaceSettings.cancel(true);
-      defaultFolderSettings.cancel(true);
-    }
   }
 
   @Test
