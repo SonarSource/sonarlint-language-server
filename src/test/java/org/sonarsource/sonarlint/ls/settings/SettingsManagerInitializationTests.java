@@ -170,7 +170,8 @@ class SettingsManagerInitializationTests {
 
   private SettingsManager newSettingsManager(ExecutorService executor, Duration initTimeout) {
     var backendFacade = mock(BackendServiceFacade.class);
-    when(backendFacade.getBackendService()).thenReturn(mock(BackendService.class));
+    var backendService = mock(BackendService.class);
+    when(backendFacade.getBackendService()).thenReturn(backendService);
     return spy(new SettingsManager(client, mock(WorkspaceFoldersManager.class), executor, backendFacade, logTester.getLogger(), initTimeout));
   }
 
