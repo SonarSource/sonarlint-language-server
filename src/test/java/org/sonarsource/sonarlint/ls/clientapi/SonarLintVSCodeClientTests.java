@@ -60,6 +60,8 @@ import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -513,6 +515,14 @@ class SonarLintVSCodeClientTests {
     verify(client).listFilesInFolder(argumentCaptor.capture());
     assertThat(argumentCaptor.getValue())
       .extracting(SonarLintExtendedLanguageClient.FolderUriParams::getFolderUri).isEqualTo(folderUri.toString());
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"abap://system/project", "relative/path", BackendService.ROOT_CONFIGURATION_SCOPE})
+  void shouldSkipFileListingWhenScopeCannotResolveToPath(String configScopeId) {
+    assertThat(underTest.listFiles(configScopeId)).isEmpty();
+
+    verify(client, never()).listFilesInFolder(any());
   }
 
   @Test
@@ -1068,6 +1078,11 @@ class SonarLintVSCodeClientTests {
     var configScopeId = "file:///my/config/scope";
 
     assertThat(underTest.getBaseDir(configScopeId)).isEqualTo(Path.of("\\my\\config\\scope"));
+  }
+
+  @Test
+  void shouldReturnNoBaseDirForUnsupportedWorkspaceUri() {
+    assertThat(underTest.getBaseDir("abap://system/project")).isNull();
   }
 
   @Test

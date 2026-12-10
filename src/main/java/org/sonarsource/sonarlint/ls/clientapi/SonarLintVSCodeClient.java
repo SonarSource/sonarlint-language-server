@@ -29,7 +29,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.FileSystemNotFoundException;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.security.cert.CertificateEncodingException;
 import java.security.cert.X509Certificate;
 import java.util.ArrayList;
@@ -542,17 +541,16 @@ public class SonarLintVSCodeClient implements SonarLintRpcClientDelegate {
 
   @Override
   public List<ClientFileDto> listFiles(String configScopeId) {
-    return configScopeIdAsUri(configScopeId)
-      .map(configScopeIdAsUri -> CompletableFutures.computeAsync(c -> {
+    return configScopeIdAsPath(configScopeId)
+      .map(folderPath -> CompletableFutures.computeAsync(c -> {
         var response = client.listFilesInFolder(new SonarLintExtendedLanguageClient.FolderUriParams(configScopeId)).join();
-        var folderPath = Path.of(configScopeIdAsUri);
         return response.getFoundFiles().stream()
           .map(file -> {
             try {
               var filePath = Path.of(file.getFilePath());
               return new ClientFileDto(filePath.toUri(), folderPath.relativize(filePath), configScopeId, null, StandardCharsets.UTF_8.name(), filePath,
                 file.getContent(), null, true);
-            } catch (InvalidPathException | FileSystemNotFoundException e) {
+            } catch (InvalidPathException e) {
               logOutput.debug(format("Invalid file path returned by client in folder %s: %s", configScopeId, file.getFilePath()));
               return null;
             }
@@ -563,9 +561,19 @@ public class SonarLintVSCodeClient implements SonarLintRpcClientDelegate {
       .orElse(List.of());
   }
 
-  private static Optional<URI> configScopeIdAsUri(String configScopeId) {
+  private Optional<Path> configScopeIdAsPath(String configScopeId) {
+    URI folderUri;
     try {
-      return Optional.of(URI.create(configScopeId));
+      folderUri = URI.create(configScopeId);
+    } catch (IllegalArgumentException e) {
+      return Optional.empty();
+    }
+
+    try {
+      return Optional.of(Path.of(folderUri));
+    } catch (FileSystemNotFoundException e) {
+      logOutput.debug(format("No filesystem available for workspace URI scheme '%s'", folderUri.getScheme()));
+      return Optional.empty();
     } catch (IllegalArgumentException e) {
       return Optional.empty();
     }
@@ -700,11 +708,7 @@ public class SonarLintVSCodeClient implements SonarLintRpcClientDelegate {
 
   @Override
   public Path getBaseDir(String configurationScopeId) {
-    try {
-      return Paths.get(URI.create(configurationScopeId));
-    } catch (IllegalArgumentException e) {
-      return null;
-    }
+    return configScopeIdAsPath(configurationScopeId).orElse(null);
   }
 
   @Override
