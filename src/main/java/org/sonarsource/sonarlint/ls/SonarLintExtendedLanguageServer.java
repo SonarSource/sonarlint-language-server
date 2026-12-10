@@ -58,6 +58,7 @@ import org.sonarsource.sonarlint.core.rpc.protocol.backend.connection.projects.F
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.labs.JoinIdeLabsProgramParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.labs.JoinIdeLabsProgramResponse;
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.plugin.GetPluginStatusesResponse;
+import org.sonarsource.sonarlint.core.rpc.protocol.common.Language;
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.sca.ChangeDependencyRiskStatusParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.binding.GetBindingSuggestionsResponse;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.connection.GetConnectionSuggestionsParams;
@@ -841,7 +842,15 @@ public interface SonarLintExtendedLanguageServer extends LanguageServer {
   @JsonNotification("sonarlint/setStandaloneEnabledLanguages")
   void setStandaloneEnabledLanguages(@Nullable SetStandaloneEnabledLanguagesParams params);
 
-  record ListStandaloneLanguagesResponse(List<String> languages) {
+  /**
+   * @param language the language, serialized as the name of the enum constant: the unique and stable identifier used to
+   *                 persist a language, to refer to it in the other requests and to match it in the plugin statuses
+   * @param name     label to display
+   */
+  record StandaloneLanguage(Language language, String name) {
+  }
+
+  record ListStandaloneLanguagesResponse(List<StandaloneLanguage> languages) {
   }
 
   @JsonRequest("sonarlint/listStandaloneLanguages")

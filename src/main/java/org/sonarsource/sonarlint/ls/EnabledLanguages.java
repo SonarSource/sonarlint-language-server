@@ -86,6 +86,13 @@ public class EnabledLanguages {
     return STANDALONE_LANGUAGES;
   }
 
+  /**
+   * @return the label of the language
+   */
+  public static String displayName(Language language) {
+    return org.sonarsource.sonarlint.core.client.utils.Language.fromDto(language).getLabel();
+  }
+
   public static Set<Language> getConnectedLanguages() {
     return CONNECTED_ADDITIONAL_LANGUAGES;
   }

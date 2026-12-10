@@ -41,6 +41,17 @@ class EnabledLanguagesTests {
   }
 
   @Test
+  void displayNameIsTheLabelOfTheLanguage() {
+    assertThat(EnabledLanguages.displayName(Language.CPP)).isEqualTo("C++");
+    assertThat(EnabledLanguages.displayName(Language.PYTHON)).isEqualTo("Python");
+  }
+
+  @Test
+  void everyStandaloneLanguageHasALabel() {
+    assertThat(EnabledLanguages.getStandaloneLanguages()).allSatisfy(language -> assertThat(EnabledLanguages.displayName(language)).isNotBlank());
+  }
+
+  @Test
   void noSelectionEnablesTheDefaultLanguages() {
     assertThat(EnabledLanguages.resolveEnabledLanguages(null, log)).containsExactlyInAnyOrder(Language.SECRETS, Language.PYTHON);
   }
