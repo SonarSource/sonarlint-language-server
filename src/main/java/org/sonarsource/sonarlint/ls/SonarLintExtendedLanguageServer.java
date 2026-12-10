@@ -843,11 +843,11 @@ public interface SonarLintExtendedLanguageServer extends LanguageServer {
   void setStandaloneEnabledLanguages(@Nullable SetStandaloneEnabledLanguagesParams params);
 
   /**
-   * @param language the enum value, as used in the plugin statuses
-   * @param key      unique and stable identifier, used to persist a language and to refer to it in the other requests
+   * @param language the language, serialized as the name of the enum constant: the unique and stable identifier used to
+   *                 persist a language, to refer to it in the other requests and to match it in the plugin statuses
    * @param name     label to display
    */
-  record StandaloneLanguage(Language language, String key, String name) {
+  record StandaloneLanguage(Language language, String name) {
   }
 
   record ListStandaloneLanguagesResponse(List<StandaloneLanguage> languages) {

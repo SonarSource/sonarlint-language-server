@@ -29,7 +29,6 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
-import org.sonarsource.sonarlint.core.commons.api.SonarLanguage;
 import org.sonarsource.sonarlint.core.rpc.protocol.common.Language;
 import org.sonarsource.sonarlint.ls.log.LanguageClientLogger;
 
@@ -88,14 +87,10 @@ public class EnabledLanguages {
   }
 
   /**
-   * @return the label of the language, or its enum name when core does not know a label
+   * @return the label of the language
    */
   public static String displayName(Language language) {
-    try {
-      return SonarLanguage.valueOf(language.name()).getName();
-    } catch (IllegalArgumentException e) {
-      return language.name();
-    }
+    return org.sonarsource.sonarlint.core.client.utils.Language.fromDto(language).getLabel();
   }
 
   public static Set<Language> getConnectedLanguages() {

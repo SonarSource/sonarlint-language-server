@@ -1278,13 +1278,10 @@ class LanguageServerMediumTests extends AbstractLanguageServerMediumTests {
   void listStandaloneLanguagesReturnsTheCatalog() throws Exception {
     var languages = lsProxy.listStandaloneLanguages().get(20, SECONDS).languages();
 
-    assertThat(languages).extracting(StandaloneLanguage::key).contains("JAVA", "SECRETS").doesNotContain("TEXT");
-    assertThat(languages).filteredOn(language -> "JAVA".equals(language.key()))
+    assertThat(languages).extracting(StandaloneLanguage::language).contains(Language.JAVA, Language.SECRETS).doesNotContain(Language.TEXT);
+    assertThat(languages).filteredOn(language -> language.language() == Language.JAVA)
       .singleElement()
-      .satisfies(java -> {
-        assertThat(java.language()).isEqualTo(Language.JAVA);
-        assertThat(java.name()).isEqualTo("Java");
-      });
+      .satisfies(java -> assertThat(java.name()).isEqualTo("Java"));
   }
 
   private static void mockSupportedServerVersion() {

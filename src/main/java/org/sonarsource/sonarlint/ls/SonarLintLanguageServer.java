@@ -228,8 +228,11 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
 
     var input = new ExitingInputStream(inputStream, this);
     var launcher = new Launcher.Builder<SonarLintExtendedLanguageClient>()
-      .configureGson(configureGson -> configureGson.registerTypeAdapter(SonarLintExtendedLanguageClient.MissingRequirementsNotificationDisplayOption.class,
-        new MissingRequirementsNotificationDisplayOptionDeserializer()))
+      .configureGson(configureGson -> {
+        configureGson.registerTypeAdapter(SonarLintExtendedLanguageClient.MissingRequirementsNotificationDisplayOption.class,
+          new MissingRequirementsNotificationDisplayOptionDeserializer());
+        EnumNameSerializer.register(configureGson);
+      })
       .setLocalService(this)
       .setRemoteInterface(SonarLintExtendedLanguageClient.class)
       .setInput(input)
@@ -1190,8 +1193,8 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
   @Override
   public CompletableFuture<SonarLintExtendedLanguageServer.ListStandaloneLanguagesResponse> listStandaloneLanguages() {
     var languages = EnabledLanguages.getStandaloneLanguages().stream()
-      .map(language -> new SonarLintExtendedLanguageServer.StandaloneLanguage(language, language.name(), EnabledLanguages.displayName(language)))
-      .sorted(Comparator.comparing(SonarLintExtendedLanguageServer.StandaloneLanguage::key))
+      .map(language -> new SonarLintExtendedLanguageServer.StandaloneLanguage(language, EnabledLanguages.displayName(language)))
+      .sorted(Comparator.comparing(standaloneLanguage -> standaloneLanguage.language().name()))
       .toList();
     return CompletableFuture.completedFuture(new SonarLintExtendedLanguageServer.ListStandaloneLanguagesResponse(languages));
   }
