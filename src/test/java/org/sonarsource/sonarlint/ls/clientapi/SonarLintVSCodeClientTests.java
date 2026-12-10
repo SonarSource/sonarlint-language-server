@@ -516,6 +516,13 @@ class SonarLintVSCodeClientTests {
   }
 
   @Test
+  void shouldSkipFileListingForUnsupportedWorkspaceUri() {
+    assertThat(underTest.listFiles("abap://system/project")).isEmpty();
+
+    verify(client, never()).listFilesInFolder(any());
+  }
+
+  @Test
   void shouldIgnoreInvalidPathsWhenFindingFiles() {
     var folderPath = basedir.resolve("someFile");
     var folderUri = folderPath.toUri();

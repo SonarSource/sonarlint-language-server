@@ -542,10 +542,9 @@ public class SonarLintVSCodeClient implements SonarLintRpcClientDelegate {
 
   @Override
   public List<ClientFileDto> listFiles(String configScopeId) {
-    return configScopeIdAsUri(configScopeId)
-      .map(configScopeIdAsUri -> CompletableFutures.computeAsync(c -> {
+    return configScopeIdAsPath(configScopeId)
+      .map(folderPath -> CompletableFutures.computeAsync(c -> {
         var response = client.listFilesInFolder(new SonarLintExtendedLanguageClient.FolderUriParams(configScopeId)).join();
-        var folderPath = Path.of(configScopeIdAsUri);
         return response.getFoundFiles().stream()
           .map(file -> {
             try {
@@ -563,10 +562,10 @@ public class SonarLintVSCodeClient implements SonarLintRpcClientDelegate {
       .orElse(List.of());
   }
 
-  private static Optional<URI> configScopeIdAsUri(String configScopeId) {
+  private static Optional<Path> configScopeIdAsPath(String configScopeId) {
     try {
-      return Optional.of(URI.create(configScopeId));
-    } catch (IllegalArgumentException e) {
+      return Optional.of(Path.of(URI.create(configScopeId)));
+    } catch (IllegalArgumentException | FileSystemNotFoundException e) {
       return Optional.empty();
     }
   }
