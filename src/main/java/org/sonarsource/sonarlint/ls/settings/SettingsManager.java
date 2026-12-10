@@ -223,10 +223,6 @@ public class SettingsManager implements WorkspaceFolderLifecycleListener {
         logOutput.errorWithStackTrace("Unable to update configuration.", e);
       } finally {
         client.settingsApplied();
-        // Ensure latch is counted down even in case of exceptions
-        while (initLatch.getCount() > 0) {
-          initLatch.countDown();
-        }
       }
     });
   }
