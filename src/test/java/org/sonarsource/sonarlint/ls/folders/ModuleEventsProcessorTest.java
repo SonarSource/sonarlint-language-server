@@ -35,15 +35,18 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.sonarsource.sonarlint.core.rpc.protocol.common.ClientFileDto;
 import org.sonarsource.sonarlint.core.rpc.protocol.common.Language;
+import org.sonarsource.sonarlint.ls.SonarLintExtendedLanguageClient.GetJavaConfigResponse;
 import org.sonarsource.sonarlint.ls.backend.BackendService;
 import org.sonarsource.sonarlint.ls.backend.BackendServiceFacade;
 import org.sonarsource.sonarlint.ls.file.FileTypeClassifier;
 import org.sonarsource.sonarlint.ls.file.VersionedOpenFile;
 import org.sonarsource.sonarlint.ls.java.JavaConfigCache;
+import org.sonarsource.sonarlint.ls.log.LanguageClientLogger;
 import org.sonarsource.sonarlint.ls.scopes.ConfigurationScopeManager;
 import org.sonarsource.sonarlint.ls.settings.SettingsManager;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -75,6 +78,29 @@ class ModuleEventsProcessorTest {
     assertThat(clientFileDto.getConfigScopeId()).isEqualTo(BackendService.ROOT_CONFIGURATION_SCOPE);
     assertThat(clientFileDto.getUri()).hasToString(testFile1.getUri().toString());
     assertThat(clientFileDto.getCharset()).isEqualTo(StandardCharsets.UTF_8.name());
+  }
+
+  @Test
+  void should_register_a_java_test_outside_the_workspace_when_folder_settings_are_unavailable() {
+    var backend = mock(BackendService.class);
+    var classifier = new FileTypeClassifier(mock(LanguageClientLogger.class));
+    var processor = new ModuleEventsProcessor(workspaceFoldersManager, scopeManager, classifier, javaConfigCache, backendServiceFacade, settingsManager);
+    var file = new VersionedOpenFile(URI.create("file:///tmp/FooTest.java"), "java", 1, "class FooTest {}");
+    var javaConfig = new GetJavaConfigResponse();
+    javaConfig.setTest(true);
+    when(javaConfigCache.getOrFetch(file.getUri())).thenReturn(Optional.of(javaConfig));
+    when(settingsManager.getCurrentDefaultFolderSettings()).thenReturn(null);
+    when(backendServiceFacade.getBackendService()).thenReturn(backend);
+
+    processor.notifyBackendWithFileLanguageAndContent(file);
+
+    ArgumentCaptor<List<ClientFileDto>> addedFiles = ArgumentCaptor.captor();
+    verify(backend).updateFileSystem(addedFiles.capture(), eq(List.of()), eq(List.of()));
+    assertThat(addedFiles.getValue()).singleElement().satisfies(dto -> {
+      assertThat(dto.getConfigScopeId()).isEqualTo(BackendService.ROOT_CONFIGURATION_SCOPE);
+      assertThat(dto.getUri()).isEqualTo(file.getUri());
+      assertThat(dto.isTest()).isTrue();
+    });
   }
 
   @Test

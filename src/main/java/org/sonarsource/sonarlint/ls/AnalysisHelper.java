@@ -131,6 +131,9 @@ public class AnalysisHelper {
       Optional.empty() : workspaceFoldersManager.findFolderForFile(URI.create(configurationScopeId));
     var settings = workspaceFolder.map(f -> ((WorkspaceFolderWrapper) f).getSettings())
       .orElseGet(() -> CompletableFutures.computeAsync(c -> settingsManager.getCurrentDefaultFolderSettings()).join());
+    if (settings == null) {
+      throw new IllegalStateException("Cannot analyze files outside a workspace folder until settings are loaded");
+    }
 
     var extraProperties = new HashMap<>(settings.getAnalyzerProperties());
 
