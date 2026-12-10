@@ -124,7 +124,7 @@ public class ModuleEventsProcessor {
     return clientFileDto.get();
   }
 
-  private boolean isTestFile(VersionedOpenFile file, WorkspaceFolderSettings settings) {
+  private boolean isTestFile(VersionedOpenFile file, @Nullable WorkspaceFolderSettings settings) {
     return fileTypeClassifier.isTest(settings, file.getUri(), file.isJava(), () -> javaConfigCache.getOrFetch(file.getUri()));
   }
 

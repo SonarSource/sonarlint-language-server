@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.stream.Stream;
@@ -45,6 +46,7 @@ import testutils.SonarLintLogTester;
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -56,17 +58,21 @@ import static org.mockito.Mockito.when;
 
 class SettingsManagerInitializationTests {
 
+  private static final String SERVER_URL = "https://sq.example.org";
   private static final Map<String, Object> INVALID_FOLDER_SETTINGS = Map.of("disableTelemetry", true, "pathToCompileCommands", 123);
   private static final Map<String, Object> VALID_SETTINGS = Map.of("disableTelemetry", true, "pathToCompileCommands", "compile_commands.json");
+  private static final Map<String, Object> CONNECTED_WORKSPACE_SETTINGS = Map.of("pathToCompileCommands", "compile_commands.json",
+    "connectedMode", Map.of("connections", Map.of("sonarqube", List.of(Map.of("connectionId", "sq", "serverUrl", SERVER_URL)))));
 
   @RegisterExtension
   final SonarLintLogTester logTester = new SonarLintLogTester();
 
   private final SonarLintExtendedLanguageClient client = mock(SonarLintExtendedLanguageClient.class);
+  private final WorkspaceFoldersManager foldersManager = mock(WorkspaceFoldersManager.class);
 
   @ParameterizedTest
   @MethodSource("invalidSettings")
-  void shouldWaitForValidSettingsAndNotifyWorkspaceListenerAfterInitialFailure(Map<String, Object> invalidSettings) {
+  void shouldNotifyWorkspaceListenerOnRecoveryAfterInitialFailure(Map<String, Object> invalidSettings) {
     var underTest = newSettingsManager(new ImmediateExecutorService(), Duration.ofMillis(10));
     var listener = mock(WorkspaceSettingsChangeListener.class);
     underTest.addListener(listener);
@@ -75,8 +81,8 @@ class SettingsManagerInitializationTests {
 
     verify(client).settingsApplied();
     verifyNoInteractions(listener);
-    assertThatIllegalStateException().isThrownBy(underTest::getCurrentSettings).withMessage("Unable to get settings in time");
-    assertThatIllegalStateException().isThrownBy(underTest::getCurrentDefaultFolderSettings).withMessage("Unable to get settings in time");
+    assertThatIllegalStateException().isThrownBy(underTest::getCurrentSettings).withMessage("Unable to initialize settings");
+    assertThat(underTest.getCurrentDefaultFolderSettings()).isNull();
 
     reload(underTest, VALID_SETTINGS);
 
@@ -89,6 +95,14 @@ class SettingsManagerInitializationTests {
 
   private static Stream<Map<String, Object>> invalidSettings() {
     return Stream.of(Map.of("disableTelemetry", "invalid"), INVALID_FOLDER_SETTINGS);
+  }
+
+  @Test
+  void shouldTimeOutWhileFirstConfigurationHasNotCompleted() {
+    var underTest = newSettingsManager(new ImmediateExecutorService(), Duration.ZERO);
+
+    assertThatIllegalStateException().isThrownBy(underTest::getCurrentSettings).withMessage("Unable to get settings in time");
+    assertThatIllegalStateException().isThrownBy(underTest::getCurrentDefaultFolderSettings).withMessage("Unable to get settings in time");
   }
 
   @Test
@@ -119,20 +133,44 @@ class SettingsManagerInitializationTests {
   }
 
   @Test
-  void shouldReleaseWaitingFolderSettingsReadersOnSuccessfulRetry() throws Exception {
+  void shouldReleaseWaitingReadersAfterInitialFailure() throws Exception {
+    var executor = Executors.newFixedThreadPool(3);
+    try {
+      var underTest = newSettingsManager(executor, Duration.ofSeconds(30));
+      mockConfiguration(underTest, null, INVALID_FOLDER_SETTINGS);
+      var readersStarted = new CountDownLatch(2);
+      var workspaceSettingsReader = executor.submit(() -> {
+        readersStarted.countDown();
+        return underTest.getCurrentSettings();
+      });
+      var defaultFolderSettingsReader = executor.submit(() -> {
+        readersStarted.countDown();
+        return underTest.getCurrentDefaultFolderSettings();
+      });
+      assertThat(readersStarted.await(5, SECONDS)).isTrue();
+      assertThat(workspaceSettingsReader.isDone()).isFalse();
+      assertThat(defaultFolderSettingsReader.isDone()).isFalse();
+
+      underTest.didChangeConfiguration();
+
+      assertThatThrownBy(() -> workspaceSettingsReader.get(5, SECONDS))
+        .isInstanceOf(ExecutionException.class)
+        .hasCauseInstanceOf(IllegalStateException.class)
+        .hasRootCauseMessage("Unable to initialize settings");
+      assertThat(defaultFolderSettingsReader.get(5, SECONDS)).isNull();
+    } finally {
+      executor.shutdownNow();
+      executor.awaitTermination(5, SECONDS);
+    }
+  }
+
+  @Test
+  void shouldReleaseWaitingFolderSettingsReadersOnSuccessfulInitialization() throws Exception {
     var executor = Executors.newFixedThreadPool(3);
     try {
       var underTest = newSettingsManager(executor, Duration.ofSeconds(10));
-      var folderUri = URI.create("file:///folder");
-      var folder = new WorkspaceFolderWrapper(folderUri, new WorkspaceFolder(folderUri.toString(), "folder"), logTester.getLogger());
-      mockConfiguration(underTest, folderUri, Map.of("connectedMode", Map.of("project", Map.of("projectKey", "bound-project"))));
-      var serverUrl = "https://sq.example.org";
-      when(client.getTokenForServer(serverUrl)).thenReturn(CompletableFuture.completedFuture("stored-token"));
-      var firstConfigurationApplied = new CountDownLatch(1);
-      doAnswer(invocation -> {
-        firstConfigurationApplied.countDown();
-        return null;
-      }).when(client).settingsApplied();
+      var folder = createFolderWithProjectBinding(underTest);
+      mockConfiguration(underTest, null, CONNECTED_WORKSPACE_SETTINGS);
       var waitingForSettings = new CountDownLatch(2);
       doAnswer(invocation -> {
         waitingForSettings.countDown();
@@ -143,17 +181,13 @@ class SettingsManagerInitializationTests {
         return invocation.callRealMethod();
       }).when(underTest).getCurrentDefaultFolderSettings();
 
-      reload(underTest, INVALID_FOLDER_SETTINGS);
-      assertThat(firstConfigurationApplied.await(5, SECONDS)).isTrue();
-
       underTest.added(folder);
       var defaultSettingsReader = executor.submit(underTest::getCurrentDefaultFolderSettings);
       assertThat(waitingForSettings.await(5, SECONDS)).isTrue();
       assertThat(folder.getRawSettings()).isNull();
       assertThat(defaultSettingsReader.isDone()).isFalse();
 
-      reload(underTest, Map.of("pathToCompileCommands", "compile_commands.json", "connectedMode", Map.of("connections", Map.of("sonarqube",
-        List.of(Map.of("connectionId", "sq", "serverUrl", serverUrl))))));
+      underTest.didChangeConfiguration();
       assertThat(defaultSettingsReader.get(5, SECONDS).getPathToCompileCommands()).isEqualTo("compile_commands.json");
       executor.shutdown();
       assertThat(executor.awaitTermination(5, SECONDS)).isTrue();
@@ -161,18 +195,44 @@ class SettingsManagerInitializationTests {
       assertThat(folder.getRawSettings()).isNotNull()
         .extracting(WorkspaceFolderSettings::getConnectionId, WorkspaceFolderSettings::getProjectKey)
         .containsExactly("sq", "bound-project");
-      verify(client, times(3)).settingsApplied();
+      verify(client, times(2)).settingsApplied();
     } finally {
       executor.shutdownNow();
       executor.awaitTermination(5, SECONDS);
     }
   }
 
+  @Test
+  void shouldLoadSettingsForFolderAddedAfterInitialFailure() {
+    var underTest = newSettingsManager(new ImmediateExecutorService(), Duration.ZERO);
+    var folder = createFolderWithProjectBinding(underTest);
+    reload(underTest, INVALID_FOLDER_SETTINGS);
+
+    when(foldersManager.getAll()).thenReturn(List.of(folder));
+    underTest.added(folder);
+    assertThat(folder.getRawSettings()).isNull();
+
+    reload(underTest, CONNECTED_WORKSPACE_SETTINGS);
+
+    assertThat(folder.getRawSettings()).isNotNull()
+      .extracting(WorkspaceFolderSettings::getConnectionId, WorkspaceFolderSettings::getProjectKey)
+      .containsExactly("sq", "bound-project");
+    verify(client, times(3)).settingsApplied();
+  }
+
+  private WorkspaceFolderWrapper createFolderWithProjectBinding(SettingsManager settingsManager) {
+    var folderUri = URI.create("file:///folder");
+    var folder = new WorkspaceFolderWrapper(folderUri, new WorkspaceFolder(folderUri.toString(), "folder"), logTester.getLogger());
+    mockConfiguration(settingsManager, folderUri, Map.of("connectedMode", Map.of("project", Map.of("projectKey", "bound-project"))));
+    when(client.getTokenForServer(SERVER_URL)).thenReturn(CompletableFuture.completedFuture("stored-token"));
+    return folder;
+  }
+
   private SettingsManager newSettingsManager(ExecutorService executor, Duration initTimeout) {
     var backendFacade = mock(BackendServiceFacade.class);
     var backendService = mock(BackendService.class);
     when(backendFacade.getBackendService()).thenReturn(backendService);
-    return spy(new SettingsManager(client, mock(WorkspaceFoldersManager.class), executor, backendFacade, logTester.getLogger(), initTimeout));
+    return spy(new SettingsManager(client, foldersManager, executor, backendFacade, logTester.getLogger(), initTimeout));
   }
 
   private static void reload(SettingsManager settingsManager, Map<String, Object> configuration) {

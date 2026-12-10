@@ -109,7 +109,7 @@ public class SettingsManager implements WorkspaceFolderLifecycleListener {
   private final WorkspaceFoldersManager foldersManager;
 
   private final AtomicReference<LoadedSettings> loadedSettings = new AtomicReference<>();
-  private final CountDownLatch initLatch = new CountDownLatch(1);
+  private final CountDownLatch firstLoadFinished = new CountDownLatch(1);
   private final Duration initTimeout;
 
   private final ExecutorService executor;
@@ -134,7 +134,9 @@ public class SettingsManager implements WorkspaceFolderLifecycleListener {
     this.initTimeout = initTimeout;
   }
 
-  private record LoadedSettings(WorkspaceSettings workspace, WorkspaceFolderSettings defaultFolder) {
+  private record LoadedSettings(WorkspaceSettings workspace,
+    // Folder-level settings used for files outside any workspace folder.
+    WorkspaceFolderSettings defaultFolder) {
   }
 
   public static void setSonarLintUserHomeOverride(Path sonarLintUserHomeOverride) {
@@ -146,22 +148,29 @@ public class SettingsManager implements WorkspaceFolderLifecycleListener {
   }
 
   /**
-   * Get workspace level settings, waiting for them to be initialized
+   * Get workspace-level settings, waiting for the first load to finish.
    */
   public WorkspaceSettings getCurrentSettings() {
-    return awaitLoadedSettings().workspace();
+    var settings = awaitFirstLoad();
+    if (settings == null) {
+      throw new IllegalStateException("Unable to initialize settings");
+    }
+    return settings.workspace();
   }
 
   /**
-   * Get the default folder settings for files outside a workspace folder, waiting for them to be initialized
+   * Get the default folder settings, or null if the first load failed and settings are still unavailable.
    */
+  @CheckForNull
   public WorkspaceFolderSettings getCurrentDefaultFolderSettings() {
-    return awaitLoadedSettings().defaultFolder();
+    var settings = awaitFirstLoad();
+    return settings == null ? null : settings.defaultFolder();
   }
 
-  private LoadedSettings awaitLoadedSettings() {
+  @CheckForNull
+  private LoadedSettings awaitFirstLoad() {
     try {
-      if (initLatch.await(initTimeout.toNanos(), TimeUnit.NANOSECONDS)) {
+      if (firstLoadFinished.await(initTimeout.toNanos(), TimeUnit.NANOSECONDS)) {
         return loadedSettings.get();
       }
     } catch (InterruptedException e) {
@@ -199,7 +208,7 @@ public class SettingsManager implements WorkspaceFolderLifecycleListener {
 
         // Count down the latch immediately after settings are set to allow getCurrentSettings() calls
         // from listeners and other components
-        initLatch.countDown();
+        firstLoadFinished.countDown();
 
         var oldWorkspaceSettings = previous != null ? previous.workspace() : null;
         var oldDefaultFolderSettings = previous != null ? previous.defaultFolder() : null;
@@ -217,6 +226,8 @@ public class SettingsManager implements WorkspaceFolderLifecycleListener {
       } catch (Exception e) {
         logOutput.errorWithStackTrace("Unable to update configuration.", e);
       } finally {
+        // Release readers after a failed first load so they can handle unavailable settings.
+        firstLoadFinished.countDown();
         client.settingsApplied();
       }
     });
