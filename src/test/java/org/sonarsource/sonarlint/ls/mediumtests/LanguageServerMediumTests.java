@@ -94,6 +94,7 @@ import org.sonarsource.sonarlint.core.rpc.protocol.common.ImpactSeverity;
 import org.sonarsource.sonarlint.core.rpc.protocol.common.SoftwareQuality;
 import org.sonarsource.sonarlint.core.serverapi.proto.sonarqube.ws.Components;
 import org.sonarsource.sonarlint.core.serverapi.proto.sonarqube.ws.Settings;
+import org.sonarsource.sonarlint.core.rpc.protocol.common.Language;
 import org.sonarsource.sonarlint.ls.Rule;
 import org.sonarsource.sonarlint.ls.SonarLintExtendedLanguageClient;
 import org.sonarsource.sonarlint.ls.SonarLintExtendedLanguageServer;
@@ -101,6 +102,8 @@ import org.sonarsource.sonarlint.ls.SonarLintExtendedLanguageServer.DidLocalBran
 import org.sonarsource.sonarlint.ls.commands.ShowAllLocationsCommand;
 import org.sonarsource.sonarlint.ls.util.EnumLabelsMapper;
 import testutils.MockWebServerExtension;
+
+import org.sonarsource.sonarlint.ls.SonarLintExtendedLanguageServer.StandaloneLanguage;
 
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -1275,7 +1278,10 @@ class LanguageServerMediumTests extends AbstractLanguageServerMediumTests {
   void listStandaloneLanguagesReturnsTheCatalog() throws Exception {
     var languages = lsProxy.listStandaloneLanguages().get(20, SECONDS).languages();
 
-    assertThat(languages).contains("JAVA", "SECRETS").doesNotContain("TEXT");
+    assertThat(languages).extracting(StandaloneLanguage::language).contains(Language.JAVA, Language.SECRETS).doesNotContain(Language.TEXT);
+    assertThat(languages).filteredOn(language -> language.language() == Language.JAVA)
+      .singleElement()
+      .satisfies(java -> assertThat(java.name()).isEqualTo("Java"));
   }
 
   private static void mockSupportedServerVersion() {
