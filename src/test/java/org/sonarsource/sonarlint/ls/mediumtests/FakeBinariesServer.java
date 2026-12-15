@@ -29,12 +29,14 @@ import java.nio.file.Path;
 /**
  * Stands in for binaries.sonarsource.com in the medium tests: it serves the real artifacts that the build downloaded into
  * {@code target/ondemand}, under the same paths as on binaries. SonarLint Core checks every download against the hashes and
- * signatures it bundles, so these have to be the genuine files. The base URL goes into the JVM-wide
- * {@value #URL_PROPERTY} property until {@link #stop()}.
+ * signatures it bundles, so these have to be the genuine files. Any other path is redirected to the real binaries, so the
+ * tests that download other analyzers are not affected. The base URL goes into the JVM-wide {@value #URL_PROPERTY} property
+ * until {@link #stop()}.
  */
 final class FakeBinariesServer {
 
   private static final String URL_PROPERTY = "sonarlint.ondemand.url";
+  private static final String REAL_BINARIES_URL = "https://binaries.sonarsource.com";
   private static final Path ROOT = Path.of("target", "ondemand").toAbsolutePath().normalize();
 
   private final HttpServer server;
@@ -49,7 +51,9 @@ final class FakeBinariesServer {
       try (exchange) {
         var file = ROOT.resolve(exchange.getRequestURI().getPath().substring(1)).normalize();
         if (!file.startsWith(ROOT) || !Files.isRegularFile(file)) {
-          exchange.sendResponseHeaders(404, -1);
+          // any other artifact, such as the CFamily analyzer, is still downloaded from the real binaries
+          exchange.getResponseHeaders().add("Location", REAL_BINARIES_URL + exchange.getRequestURI().getRawPath());
+          exchange.sendResponseHeaders(302, -1);
           return;
         }
         var bytes = Files.readAllBytes(file);
