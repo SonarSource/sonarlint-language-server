@@ -1223,6 +1223,18 @@ class ConnectedModeMediumTests extends AbstractLanguageServerMediumTests {
         tuple(2, 2, 2, 7, PYTHON_S1481, "sonarqube", "Remove the unused local variable \"plouf\".", DiagnosticSeverity.Warning)));
   }
 
+  @Test
+  void shouldIgnoreRazorFile() {
+    var configScopeId = folder1BaseDir.toUri().toString();
+    addConfigScope(configScopeId);
+    var uriInFolder = folder1BaseDir.resolve("shouldIgnore.razor").toUri().toString();
+    didOpen(uriInFolder, "csharp", "@using System");
+
+    awaitUntilAsserted(() -> waitForLogToContain("Analysis detected 0 issues and 0 Security Hotspots"));
+    // OmniSharp is downloaded on demand by SonarLint Core, from the fake binaries server
+    waitForLogToContain("'OmniSharp' skipped because there are no related files in the current project");
+  }
+
   private void assertLocalIssuesStatusChanged(String configScope, String fileUri) {
     mockWebServerExtension.addResponse("/api/issues/anticipated_transitions?projectKey=" + PROJECT_KEY, new MockResponse.Builder().code(202).build());
     mockWebServerExtension.addResponse("/api/issues/add_comment", new MockResponse.Builder().code(200).build());

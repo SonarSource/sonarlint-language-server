@@ -140,11 +140,14 @@ public abstract class AbstractLanguageServerMediumTests {
   private static ServerSocket serverSocket;
   protected static SonarLintExtendedLanguageServer lsProxy;
   protected static FakeLanguageClient client;
+  private static FakeBinariesServer binariesServer;
   private static final Map<String, List<SonarLintExtendedLanguageClient.FoundFileDto>> foundFileDtosByFolderUri = new HashMap<>();
 
   @BeforeAll
   static void startServer() throws Exception {
     System.setProperty(SonarLintTelemetry.DISABLE_PROPERTY_KEY, "true");
+    // the analyzers SonarLint Core downloads on demand, such as OmniSharp, come from the files the build downloaded
+    binariesServer = FakeBinariesServer.start();
     SettingsManager.setSonarLintUserHomeOverride(makeStaticTempDir());
     serverSocket = new ServerSocket(0);
     var port = serverSocket.getLocalPort();
@@ -259,6 +262,7 @@ public abstract class AbstractLanguageServerMediumTests {
       }
     } finally {
       serverSocket.close();
+      binariesServer.stop();
     }
   }
 

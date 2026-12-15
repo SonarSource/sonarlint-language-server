@@ -36,6 +36,10 @@
     <sonar.text.version>2.42.0.10784</sonar.text.version>
     <sonar.go.version>1.36.0.5922</sonar.go.version>
     <sonar.iac.version>2.8.0.19776</sonar.iac.version>
+    <!-- served by the fake binaries server of the medium tests: they must be the versions that sonarlint.core.version downloads
+         (ondemand/plugins.properties in sonarlint-core) -->
+    <sonarlint.omnisharp.plugin.version>1.52.0.102286</sonarlint.omnisharp.plugin.version>
+    <sonar.csharp.version>10.38.0.16364</sonar.csharp.version>
     <gitRepositoryName>sonarlint-language-server</gitRepositoryName>
     <!-- Release: enable publication to Bintray -->
     <artifactsToPublish>${project.groupId}:${project.artifactId}:jar</artifactsToPublish>
@@ -168,6 +172,36 @@
             </manifest>
           </archive>
         </configuration>
+      </plugin>
+      <plugin>
+        <groupId>com.googlecode.maven-download-plugin</groupId>
+        <artifactId>download-maven-plugin</artifactId>
+        <version>1.13.0</version>
+        <executions>
+          <!-- the genuine files, which SonarLint Core checks against its bundled hashes and signatures, at the paths of binaries.sonarsource.com -->
+          <execution>
+            <id>download-omnisharp-plugin</id>
+            <phase>generate-test-resources</phase>
+            <goals>
+              <goal>wget</goal>
+            </goals>
+            <configuration>
+              <url>https://binaries.sonarsource.com/Distribution/sonarlint-omnisharp-plugin-zip/sonarlint-omnisharp-plugin-zip-${sonarlint.omnisharp.plugin.version}/plugin/sonarlint-omnisharp-plugin-zip-${sonarlint.omnisharp.plugin.version}.jar</url>
+              <outputDirectory>${project.build.directory}/ondemand/Distribution/sonarlint-omnisharp-plugin-zip/sonarlint-omnisharp-plugin-zip-${sonarlint.omnisharp.plugin.version}/plugin</outputDirectory>
+            </configuration>
+          </execution>
+          <execution>
+            <id>download-csharp-plugin</id>
+            <phase>generate-test-resources</phase>
+            <goals>
+              <goal>wget</goal>
+            </goals>
+            <configuration>
+              <url>https://binaries.sonarsource.com/Distribution/sonar-csharp-plugin/sonar-csharp-plugin-${sonar.csharp.version}.jar</url>
+              <outputDirectory>${project.build.directory}/ondemand/Distribution/sonar-csharp-plugin</outputDirectory>
+            </configuration>
+          </execution>
+        </executions>
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
