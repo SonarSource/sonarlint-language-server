@@ -1231,6 +1231,7 @@ class ConnectedModeMediumTests extends AbstractLanguageServerMediumTests {
     didOpen(uriInFolder, "csharp", "@using System");
 
     awaitUntilAsserted(() -> waitForLogToContain("Analysis detected 0 issues and 0 Security Hotspots"));
+    // OmniSharp is downloaded on demand by SonarLint Core, from the fake binaries server
     waitForLogToContain("'OmniSharp' skipped because there are no related files in the current project");
   }
 
