@@ -261,8 +261,15 @@ public abstract class AbstractLanguageServerMediumTests {
         lsProxy.exit();
       }
     } finally {
-      serverSocket.close();
-      binariesServer.stop();
+      try {
+        if (serverSocket != null) {
+          serverSocket.close();
+        }
+      } finally {
+        if (binariesServer != null) {
+          binariesServer.stop();
+        }
+      }
     }
   }
 
