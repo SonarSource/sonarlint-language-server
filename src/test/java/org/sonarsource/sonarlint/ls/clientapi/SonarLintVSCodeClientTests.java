@@ -84,6 +84,7 @@ import org.sonarsource.sonarlint.core.rpc.protocol.client.fix.ChangesDto;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.fix.FileEditDto;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.fix.FixSuggestionDto;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.fix.LineRangeDto;
+import org.sonarsource.sonarlint.core.rpc.protocol.client.hotspot.DidChangeHotspotsAvailabilityParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.hotspot.HotspotDetailsDto;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.hotspot.ShowHotspotsMigrationMessageParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.http.ProxyDto;
@@ -727,6 +728,18 @@ class SonarLintVSCodeClientTests {
 
     verify(client).showHotspotsMigrationMessage(params);
     verifyNoMoreInteractions(client);
+  }
+
+  @Test
+  void testDidChangeHotspotsAvailability() {
+    var captor = ArgumentCaptor.forClass(DidChangeHotspotsAvailabilityParams.class);
+
+    underTest.didChangeHotspotsAvailability("file:///workspace/folder", false);
+
+    verify(client).didChangeHotspotsAvailability(captor.capture());
+    verifyNoMoreInteractions(client);
+    assertThat(captor.getValue().getConfigurationScopeId()).isEqualTo("file:///workspace/folder");
+    assertThat(captor.getValue().isAvailable()).isFalse();
   }
 
   @Test
