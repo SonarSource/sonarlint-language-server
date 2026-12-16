@@ -44,6 +44,7 @@ import org.sonarsource.sonarlint.core.rpc.protocol.client.embeddedserver.Embedde
 import org.sonarsource.sonarlint.core.rpc.protocol.client.language.SuggestEnablingLanguagesParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.plugin.DidChangePluginStatusesParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.fix.ChangesDto;
+import org.sonarsource.sonarlint.core.rpc.protocol.client.hotspot.DidChangeHotspotsAvailabilityParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.hotspot.ShowHotspotsMigrationMessageParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.common.Either;
 import org.sonarsource.sonarlint.core.rpc.protocol.common.SonarCloudRegion;
@@ -854,6 +855,9 @@ public interface SonarLintExtendedLanguageClient extends LanguageClient {
 
   @JsonNotification("showHotspotsMigrationMessage")
   void showHotspotsMigrationMessage(ShowHotspotsMigrationMessageParams params);
+
+  @JsonNotification("didChangeHotspotsAvailability")
+  void didChangeHotspotsAvailability(DidChangeHotspotsAvailabilityParams params);
 
   class SubmitNewCodeDefinitionParams {
 
