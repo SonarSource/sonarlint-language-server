@@ -543,6 +543,11 @@ public abstract class AbstractLanguageServerMediumTests {
     }
 
     @Override
+    public void showHotspotsMigrationMessage(ShowHotspotsMigrationMessageParams params) {
+      // NOP
+    }
+
+    @Override
     public void submitNewCodeDefinition(SubmitNewCodeDefinitionParams params) {
       newCodeDefinitionCache.put(params.getFolderUri(),
         new NewCodeDefinitionDto(params.getNewCodeDefinitionOrMessage(), params.isSupported()));
