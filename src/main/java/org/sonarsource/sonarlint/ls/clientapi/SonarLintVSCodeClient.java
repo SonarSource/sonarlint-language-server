@@ -75,6 +75,7 @@ import org.sonarsource.sonarlint.core.rpc.protocol.client.embeddedserver.Embedde
 import org.sonarsource.sonarlint.core.rpc.protocol.client.fix.FixSuggestionDto;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.hotspot.HotspotDetailsDto;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.hotspot.RaisedHotspotDto;
+import org.sonarsource.sonarlint.core.rpc.protocol.client.hotspot.ShowHotspotsMigrationMessageParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.http.GetProxyPasswordAuthenticationResponse;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.http.ProxyDto;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.http.X509CertificateDto;
@@ -244,6 +245,11 @@ public class SonarLintVSCodeClient implements SonarLintRpcClientDelegate {
     var clientParams = new SonarLintExtendedLanguageClient.ShowSoonUnsupportedVersionMessageParams(
       coreParams.getDoNotShowAgainId(), coreParams.getText());
     client.showSoonUnsupportedVersionMessage(clientParams);
+  }
+
+  @Override
+  public void showHotspotsMigrationMessage(ShowHotspotsMigrationMessageParams params) {
+    client.showHotspotsMigrationMessage(params);
   }
 
   @Override
