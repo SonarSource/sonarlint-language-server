@@ -140,11 +140,14 @@ public abstract class AbstractLanguageServerMediumTests {
   private static ServerSocket serverSocket;
   protected static SonarLintExtendedLanguageServer lsProxy;
   protected static FakeLanguageClient client;
+  private static FakeBinariesServer binariesServer;
   private static final Map<String, List<SonarLintExtendedLanguageClient.FoundFileDto>> foundFileDtosByFolderUri = new HashMap<>();
 
   @BeforeAll
   static void startServer() throws Exception {
     System.setProperty(SonarLintTelemetry.DISABLE_PROPERTY_KEY, "true");
+    // the analyzers SonarLint Core downloads on demand, such as OmniSharp, come from the files the build downloaded
+    binariesServer = FakeBinariesServer.start();
     SettingsManager.setSonarLintUserHomeOverride(makeStaticTempDir());
     serverSocket = new ServerSocket(0);
     var port = serverSocket.getLocalPort();
@@ -173,8 +176,7 @@ public abstract class AbstractLanguageServerMediumTests {
     var py = fullPathToJar("sonarpython");
     var text = fullPathToJar("sonartext");
     var xml = fullPathToJar("sonarxml");
-    var omnisharp = fullPathToJar("sonarlintomnisharp");
-    var languageServerArgs = new String[] {"-port", "" + port, "-analyzers", go, java, js, php, py, html, xml, text, iac, omnisharp};
+    var languageServerArgs = new String[] {"-port", "" + port, "-analyzers", go, java, js, php, py, html, xml, text, iac};
 
     try {
       var cmd = new CommandLine(new ServerMain());
@@ -259,7 +261,15 @@ public abstract class AbstractLanguageServerMediumTests {
         lsProxy.exit();
       }
     } finally {
-      serverSocket.close();
+      try {
+        if (serverSocket != null) {
+          serverSocket.close();
+        }
+      } finally {
+        if (binariesServer != null) {
+          binariesServer.stop();
+        }
+      }
     }
   }
 
