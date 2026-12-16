@@ -720,18 +720,13 @@ class SonarLintVSCodeClientTests {
 
   @Test
   void testShowHotspotsMigrationMessage() {
-    var doNotShowAgainId = "sonarlint.hotspots.migration.id";
-    var message = "Hotspots are deprecated";
-    var docsUrl = "https://docs.sonarsource.com/hotspots-migration";
-    var coreParams = new ShowHotspotsMigrationMessageParams(doNotShowAgainId, "configId", message, docsUrl);
-    var paramsCaptor = ArgumentCaptor.forClass(SonarLintExtendedLanguageClient.ShowHotspotsMigrationMessageParams.class);
+    var params = new ShowHotspotsMigrationMessageParams("sonarlint.hotspots.migration.id", "configId", "Hotspots are deprecated",
+      "https://docs.sonarsource.com/hotspots-migration");
 
-    underTest.showHotspotsMigrationMessage(coreParams);
-    verify(client).showHotspotsMigrationMessage(paramsCaptor.capture());
+    underTest.showHotspotsMigrationMessage(params);
+
+    verify(client).showHotspotsMigrationMessage(params);
     verifyNoMoreInteractions(client);
-    assertThat(paramsCaptor.getValue().getDoNotShowAgainId()).isEqualTo(doNotShowAgainId);
-    assertThat(paramsCaptor.getValue().getText()).isEqualTo(message);
-    assertThat(paramsCaptor.getValue().getDocsUrl()).isEqualTo(docsUrl);
   }
 
   @Test

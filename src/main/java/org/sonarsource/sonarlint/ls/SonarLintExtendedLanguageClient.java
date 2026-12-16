@@ -44,6 +44,7 @@ import org.sonarsource.sonarlint.core.rpc.protocol.client.embeddedserver.Embedde
 import org.sonarsource.sonarlint.core.rpc.protocol.client.language.SuggestEnablingLanguagesParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.plugin.DidChangePluginStatusesParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.fix.ChangesDto;
+import org.sonarsource.sonarlint.core.rpc.protocol.client.hotspot.ShowHotspotsMigrationMessageParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.common.Either;
 import org.sonarsource.sonarlint.core.rpc.protocol.common.SonarCloudRegion;
 import org.sonarsource.sonarlint.core.rpc.protocol.common.TextRangeDto;
@@ -850,34 +851,6 @@ public interface SonarLintExtendedLanguageClient extends LanguageClient {
 
   @JsonNotification("showSoonUnsupportedVersionMessage")
   void showSoonUnsupportedVersionMessage(ShowSoonUnsupportedVersionMessageParams messageParams);
-
-  class ShowHotspotsMigrationMessageParams {
-
-    public ShowHotspotsMigrationMessageParams(String doNotShowAgainId, String text, String docsUrl) {
-      this.doNotShowAgainId = doNotShowAgainId;
-      this.text = text;
-      this.docsUrl = docsUrl;
-    }
-
-    @Expose
-    private final String doNotShowAgainId;
-    @Expose
-    private final String text;
-    @Expose
-    private final String docsUrl;
-
-    public String getDoNotShowAgainId() {
-      return doNotShowAgainId;
-    }
-
-    public String getText() {
-      return text;
-    }
-
-    public String getDocsUrl() {
-      return docsUrl;
-    }
-  }
 
   @JsonNotification("showHotspotsMigrationMessage")
   void showHotspotsMigrationMessage(ShowHotspotsMigrationMessageParams params);

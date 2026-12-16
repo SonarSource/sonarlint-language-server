@@ -248,10 +248,8 @@ public class SonarLintVSCodeClient implements SonarLintRpcClientDelegate {
   }
 
   @Override
-  public void showHotspotsMigrationMessage(ShowHotspotsMigrationMessageParams coreParams) {
-    var clientParams = new SonarLintExtendedLanguageClient.ShowHotspotsMigrationMessageParams(
-      coreParams.getDoNotShowAgainId(), coreParams.getText(), coreParams.getDocsUrl());
-    client.showHotspotsMigrationMessage(clientParams);
+  public void showHotspotsMigrationMessage(ShowHotspotsMigrationMessageParams params) {
+    client.showHotspotsMigrationMessage(params);
   }
 
   @Override
