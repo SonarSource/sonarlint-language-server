@@ -134,6 +134,7 @@ import org.sonarsource.sonarlint.ls.folders.WorkspaceFolderWrapper;
 import org.sonarsource.sonarlint.ls.scopes.ConfigurationScope;
 import org.sonarsource.sonarlint.ls.folders.WorkspaceFoldersManager;
 import org.sonarsource.sonarlint.ls.settings.ServerConnectionSettings;
+import org.sonarsource.sonarlint.ls.scopes.HotspotsAvailability;
 import org.sonarsource.sonarlint.ls.settings.SettingsManager;
 import org.sonarsource.sonarlint.ls.settings.WorkspaceFolderSettings;
 import org.sonarsource.sonarlint.ls.settings.WorkspaceSettings;
@@ -149,6 +150,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -190,6 +192,7 @@ class SonarLintVSCodeClientTests {
 
   AnalysisHelper analysisHelper = mock(AnalysisHelper.class);
   WorkspaceFolderBranchManager branchManager = mock(WorkspaceFolderBranchManager.class);
+  HotspotsAvailability hotspotsAvailability = mock(HotspotsAvailability.class);
 
   private static final String PEM = """
     subject=CN=localhost,O=SonarSource SA,L=Geneva,ST=Geneva,C=CH
@@ -239,6 +242,8 @@ class SonarLintVSCodeClientTests {
     underTest.setDiagnosticPublisher(diagnosticPublisher);
     underTest.setAnalysisTaskExecutor(analysisHelper);
     underTest.setBranchManager(branchManager);
+    underTest.setHotspotsAvailability(hotspotsAvailability);
+    lenient().when(hotspotsAvailability.isAvailable()).thenReturn(true);
     workspaceFolderPath = basedir.resolve("myWorkspaceFolder");
     Files.createDirectories(workspaceFolderPath);
     fileInAWorkspaceFolderPath = workspaceFolderPath.resolve(filePython);
@@ -586,6 +591,17 @@ class SonarLintVSCodeClientTests {
   }
 
   @Test
+  void shouldNotShowHotspotWhenHotspotsAreNotAvailable() {
+    when(hotspotsAvailability.isAvailable()).thenReturn(false);
+    var hotspotDetailsDto = new HotspotDetailsDto("key1", "message1", Path.of("myfolder/myFile"), null, null, "TO_REVIEW", "fixed", mock(HotspotDetailsDto.HotspotRule.class), null);
+
+    underTest.showHotspot("myFolder", hotspotDetailsDto);
+
+    verify(client, never()).showHotspot(any());
+    assertThat(logTester.logs()).anyMatch(log -> log.contains("Ignoring the request to open Security Hotspot 'key1': Security Hotspots are not available in this workspace"));
+  }
+
+  @Test
   void assistCreateConnectionShouldCallClientMethodForSonarQube() {
     String serverUrl = "http://localhost:9000";
     var assistCreatingConnectionParams = new AssistCreatingConnectionParams(new SonarQubeConnectionParams(serverUrl, "tokenName", "tokenValue"));
@@ -726,6 +742,14 @@ class SonarLintVSCodeClientTests {
     underTest.showHotspotsMigrationMessage(params);
 
     verify(client).showHotspotsMigrationMessage(params);
+    verifyNoMoreInteractions(client);
+  }
+
+  @Test
+  void testDidChangeHotspotsAvailability() {
+    underTest.didChangeHotspotsAvailability("file:///workspace/folder", false);
+
+    verify(hotspotsAvailability).changeAvailability("file:///workspace/folder", false);
     verifyNoMoreInteractions(client);
   }
 

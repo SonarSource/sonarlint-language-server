@@ -121,6 +121,7 @@ import org.sonarsource.sonarlint.ls.folders.WorkspaceFoldersManager;
 import org.sonarsource.sonarlint.ls.log.LanguageClientLogger;
 import org.sonarsource.sonarlint.ls.progress.LSProgressMonitor;
 import org.sonarsource.sonarlint.ls.scopes.ConfigurationScope;
+import org.sonarsource.sonarlint.ls.scopes.HotspotsAvailability;
 import org.sonarsource.sonarlint.ls.settings.SettingsManager;
 import org.sonarsource.sonarlint.ls.standalone.notifications.PromotionalNotifications;
 import org.sonarsource.sonarlint.ls.util.Utils;
@@ -147,6 +148,7 @@ public class SonarLintVSCodeClient implements SonarLintRpcClientDelegate {
   private final DependencyRisksCache dependencyRisksCache;
   private WorkspaceFoldersManager workspaceFoldersManager;
   private DiagnosticPublisher diagnosticPublisher;
+  private HotspotsAvailability hotspotsAvailability;
   private final ScheduledExecutorService bindingSuggestionsHandler;
   private final SkippedPluginsNotifier skippedPluginsNotifier;
   private final PromotionalNotifications promotionalNotifications;
@@ -253,6 +255,11 @@ public class SonarLintVSCodeClient implements SonarLintRpcClientDelegate {
   }
 
   @Override
+  public void didChangeHotspotsAvailability(String configurationScopeId, boolean available) {
+    hotspotsAvailability.changeAvailability(configurationScopeId, available);
+  }
+
+  @Override
   public void showSmartNotification(ShowSmartNotificationParams showSmartNotificationParams) {
     var connectionOpt = settingsManager.getCurrentSettings().getServerConnections().get(showSmartNotificationParams.getConnectionId());
     if (connectionOpt == null) {
@@ -268,6 +275,10 @@ public class SonarLintVSCodeClient implements SonarLintRpcClientDelegate {
 
   @Override
   public void showHotspot(String configurationScopeId, HotspotDetailsDto hotspotDetails) {
+    if (!hotspotsAvailability.isAvailable()) {
+      logOutput.info(format("Ignoring the request to open Security Hotspot '%s': Security Hotspots are not available in this workspace", hotspotDetails.getKey()));
+      return;
+    }
     var rule = hotspotDetails.getRule();
     var clientRule = new SonarLintExtendedLanguageClient.ShowHotspotParams.HotspotRule(rule.getKey(), rule.getName(), rule.getSecurityCategory(),
       rule.getVulnerabilityProbability(), rule.getRiskDescription(), rule.getVulnerabilityDescription(), rule.getFixRecommendations());
@@ -689,6 +700,10 @@ public class SonarLintVSCodeClient implements SonarLintRpcClientDelegate {
 
   public void setDiagnosticPublisher(DiagnosticPublisher diagnosticPublisher) {
     this.diagnosticPublisher = diagnosticPublisher;
+  }
+
+  public void setHotspotsAvailability(HotspotsAvailability hotspotsAvailability) {
+    this.hotspotsAvailability = hotspotsAvailability;
   }
 
   @Override

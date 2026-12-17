@@ -179,6 +179,12 @@ public class ConfigurationScopeManager implements WorkspaceFolderLifecycleListen
       .orElseGet(() -> CompletableFuture.completedFuture(null));
   }
 
+  public List<ConfigurationScope> allScopes() {
+    return folders.values().stream()
+      .flatMap(state -> state.scopes.get().stream())
+      .toList();
+  }
+
   public Optional<ConfigurationScope> scopeById(String configScopeId) {
     return folders.values().stream()
       .flatMap(state -> state.scopes.get().stream())
