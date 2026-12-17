@@ -307,8 +307,8 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
     this.branchManager = new WorkspaceFolderBranchManager(backendServiceFacade, lsLogOutput);
     vsCodeClient.setBranchManager(branchManager);
     this.workspaceFoldersManager.addListener(this.branchManager);
-    this.workspaceFoldersManager.addListener(configurationScopeManager);
     this.workspaceFoldersManager.addListener(hotspotsAvailability);
+    this.workspaceFoldersManager.addListener(configurationScopeManager);
     this.workspaceFoldersManager.addListener(new BindingSourceTelemetry(workspaceFoldersManager, configurationScopeManager, bindingSourceObservations, telemetry));
     var cleanAsYouCodeManager = new CleanAsYouCodeManager(diagnosticPublisher, openFilesCache, backendServiceFacade);
     this.settingsManager.addListener(cleanAsYouCodeManager);

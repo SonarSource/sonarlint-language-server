@@ -39,6 +39,7 @@ public class HotspotsAvailability implements ConfigurationScopeListener, Workspa
   private final ConfigurationScopeManager scopeManager;
   private final Set<String> unavailableScopeIds = new HashSet<>();
   private boolean available = true;
+  private boolean initialized = false;
 
   public HotspotsAvailability(SonarLintExtendedLanguageClient client, ConfigurationScopeManager scopeManager) {
     this.client = client;
@@ -73,12 +74,16 @@ public class HotspotsAvailability implements ConfigurationScopeListener, Workspa
   }
 
   /**
-   * Also tells the client after a restart of the server, which may have kept a value from before it. The scopes are not declared yet.
+   * Tells the client the starting value once, also after a restart of the server, which may have kept a value from before it. It is
+   * called again on every settings change, when the backend will not repeat what it reported.
    */
   @Override
   public synchronized void initialized(Collection<WorkspaceFolderWrapper> folders) {
-    unavailableScopeIds.clear();
-    publish(!folders.isEmpty());
+    if (initialized) {
+      return;
+    }
+    initialized = true;
+    publish(!folders.isEmpty() && available);
   }
 
   // Told under the lock so that the client gets the flips in order

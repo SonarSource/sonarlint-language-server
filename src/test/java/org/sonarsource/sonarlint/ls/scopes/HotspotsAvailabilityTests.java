@@ -34,8 +34,12 @@ import org.sonarsource.sonarlint.ls.folders.WorkspaceFolderWrapper;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.atLeast;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class HotspotsAvailabilityTests {
@@ -181,13 +185,28 @@ class HotspotsAvailabilityTests {
   }
 
   @Test
-  void startingAgainForgetsWhatWasToldBefore() {
+  void settingsChangeDoesNotForgetWhatWasToldBefore() {
+    declare(FOLDER_A);
+    underTest.initialized(List.of(mock(WorkspaceFolderWrapper.class)));
+    underTest.changeAvailability(FOLDER_A.uri().toString(), false);
+    clearInvocations(client);
+
+    underTest.initialized(List.of(mock(WorkspaceFolderWrapper.class)));
+
+    assertThat(underTest.isAvailable()).isFalse();
+    verifyNoInteractions(client);
+  }
+
+  @Test
+  void reportBeforeInitializationIsKept() {
     declare(FOLDER_A);
     underTest.changeAvailability(FOLDER_A.uri().toString(), false);
 
     underTest.initialized(List.of(mock(WorkspaceFolderWrapper.class)));
 
-    assertThat(underTest.isAvailable()).isTrue();
+    assertThat(underTest.isAvailable()).isFalse();
+    verify(client, atLeastOnce()).didChangeHotspotsAvailability(new HotspotsAvailabilityParams(false));
+    verify(client, never()).didChangeHotspotsAvailability(new HotspotsAvailabilityParams(true));
   }
 
   private void declare(ConfigurationScope... scopes) {
