@@ -73,6 +73,7 @@ import org.sonarsource.sonarlint.core.rpc.protocol.client.connection.ConnectionS
 import org.sonarsource.sonarlint.core.rpc.protocol.client.connection.SuggestConnectionParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.embeddedserver.EmbeddedServerStartedParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.fix.FixSuggestionDto;
+import org.sonarsource.sonarlint.core.rpc.protocol.client.hotspot.DidChangeHotspotsAvailabilityParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.hotspot.HotspotDetailsDto;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.hotspot.RaisedHotspotDto;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.hotspot.ShowHotspotsMigrationMessageParams;
@@ -250,6 +251,11 @@ public class SonarLintVSCodeClient implements SonarLintRpcClientDelegate {
   @Override
   public void showHotspotsMigrationMessage(ShowHotspotsMigrationMessageParams params) {
     client.showHotspotsMigrationMessage(params);
+  }
+
+  @Override
+  public void didChangeHotspotsAvailability(String configurationScopeId, boolean available) {
+    client.didChangeHotspotsAvailability(new DidChangeHotspotsAvailabilityParams(configurationScopeId, available));
   }
 
   @Override
