@@ -85,9 +85,9 @@ class HotspotsAvailabilityTests {
   void staysAvailableWhileOneScopeIsAvailable() {
     declare(FOLDER_A, SUB_A);
 
-    underTest.changeAvailability(FOLDER_A.uri().toString(), false);
+    underTest.markUnavailable(FOLDER_A.uri().toString());
     assertThat(underTest.isAvailable()).isTrue();
-    underTest.changeAvailability(SUB_A.uri().toString(), false);
+    underTest.markUnavailable(SUB_A.uri().toString());
 
     assertThat(underTest.isAvailable()).isFalse();
     assertThat(sent()).containsExactly(false);
@@ -96,9 +96,9 @@ class HotspotsAvailabilityTests {
   @Test
   void isAvailableAgainWhenAScopeIsAvailableAgain() {
     declare(FOLDER_A);
-    underTest.changeAvailability(FOLDER_A.uri().toString(), false);
+    underTest.markUnavailable(FOLDER_A.uri().toString());
 
-    underTest.changeAvailability(FOLDER_A.uri().toString(), true);
+    underTest.markAvailable(FOLDER_A.uri().toString());
 
     assertThat(underTest.isAvailable()).isTrue();
     assertThat(sent()).containsExactly(false, true);
@@ -108,9 +108,9 @@ class HotspotsAvailabilityTests {
   void tellsTheClientOnFlipsOnly() {
     declare(FOLDER_A);
 
-    underTest.changeAvailability(FOLDER_A.uri().toString(), true);
-    underTest.changeAvailability(FOLDER_A.uri().toString(), false);
-    underTest.changeAvailability(FOLDER_A.uri().toString(), false);
+    underTest.markAvailable(FOLDER_A.uri().toString());
+    underTest.markUnavailable(FOLDER_A.uri().toString());
+    underTest.markUnavailable(FOLDER_A.uri().toString());
 
     assertThat(sent()).containsExactly(false);
   }
@@ -118,7 +118,7 @@ class HotspotsAvailabilityTests {
   @Test
   void aSubProjectRemovedWithoutItsFolderIsForgotten() {
     declare(FOLDER_A, SUB_A);
-    underTest.changeAvailability(FOLDER_A.uri().toString(), false);
+    underTest.markUnavailable(FOLDER_A.uri().toString());
     assertThat(underTest.isAvailable()).isTrue();
 
     remove(SUB_A);
@@ -130,7 +130,7 @@ class HotspotsAvailabilityTests {
   @Test
   void removingTheLastAvailableFolderIsNotAvailable() {
     declare(FOLDER_A, FOLDER_B);
-    underTest.changeAvailability(FOLDER_B.uri().toString(), false);
+    underTest.markUnavailable(FOLDER_B.uri().toString());
 
     remove(FOLDER_A);
 
@@ -150,10 +150,10 @@ class HotspotsAvailabilityTests {
   @Test
   void aLateReportForARemovedScopeDoesNotOutliveIt() {
     declare(FOLDER_A, FOLDER_B);
-    underTest.changeAvailability(FOLDER_B.uri().toString(), false);
+    underTest.markUnavailable(FOLDER_B.uri().toString());
     remove(FOLDER_A);
 
-    underTest.changeAvailability(FOLDER_A.uri().toString(), false);
+    underTest.markUnavailable(FOLDER_A.uri().toString());
     declare(FOLDER_A);
     underTest.scopesChanged(List.of(new ScopeChange(null, FOLDER_A)));
 
@@ -165,7 +165,7 @@ class HotspotsAvailabilityTests {
   void aReportForTheRootScopeIsIgnored() {
     declare(FOLDER_A);
 
-    underTest.changeAvailability("<root>", false);
+    underTest.markUnavailable("<root>");
 
     assertThat(underTest.isAvailable()).isTrue();
     assertThat(sent()).isEmpty();
@@ -174,7 +174,7 @@ class HotspotsAvailabilityTests {
   @Test
   void aScopeOpenedAfterwardsIsAvailableAgainWhateverItWasToldBefore() {
     declare(FOLDER_A);
-    underTest.changeAvailability(FOLDER_A.uri().toString(), false);
+    underTest.markUnavailable(FOLDER_A.uri().toString());
     remove(FOLDER_A);
 
     declare(FOLDER_A);
@@ -188,7 +188,7 @@ class HotspotsAvailabilityTests {
   void settingsChangeDoesNotForgetWhatWasToldBefore() {
     declare(FOLDER_A);
     underTest.initialized(List.of(mock(WorkspaceFolderWrapper.class)));
-    underTest.changeAvailability(FOLDER_A.uri().toString(), false);
+    underTest.markUnavailable(FOLDER_A.uri().toString());
     clearInvocations(client);
 
     underTest.initialized(List.of(mock(WorkspaceFolderWrapper.class)));
@@ -200,7 +200,7 @@ class HotspotsAvailabilityTests {
   @Test
   void reportBeforeInitializationIsKept() {
     declare(FOLDER_A);
-    underTest.changeAvailability(FOLDER_A.uri().toString(), false);
+    underTest.markUnavailable(FOLDER_A.uri().toString());
 
     underTest.initialized(List.of(mock(WorkspaceFolderWrapper.class)));
 

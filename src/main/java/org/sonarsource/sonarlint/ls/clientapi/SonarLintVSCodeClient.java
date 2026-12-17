@@ -256,7 +256,11 @@ public class SonarLintVSCodeClient implements SonarLintRpcClientDelegate {
 
   @Override
   public void didChangeHotspotsAvailability(String configurationScopeId, boolean available) {
-    hotspotsAvailability.changeAvailability(configurationScopeId, available);
+    if (available) {
+      hotspotsAvailability.markAvailable(configurationScopeId);
+    } else {
+      hotspotsAvailability.markUnavailable(configurationScopeId);
+    }
   }
 
   @Override

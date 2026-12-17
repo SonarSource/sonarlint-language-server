@@ -53,16 +53,18 @@ public class HotspotsAvailability implements ConfigurationScopeListener, Workspa
   /**
    * Ignored for a scope that is not declared anymore, so that a late report cannot bring a closed scope back.
    */
-  public synchronized void changeAvailability(String scopeId, boolean scopeAvailable) {
-    if (scopeManager.scopeById(scopeId).isEmpty()) {
-      return;
-    }
-    if (scopeAvailable) {
+  public synchronized void markAvailable(String scopeId) {
+    if (scopeManager.scopeById(scopeId).isPresent()) {
       unavailableScopeIds.remove(scopeId);
-    } else {
-      unavailableScopeIds.add(scopeId);
+      publishIfChanged();
     }
-    publishIfChanged();
+  }
+
+  public synchronized void markUnavailable(String scopeId) {
+    if (scopeManager.scopeById(scopeId).isPresent()) {
+      unavailableScopeIds.add(scopeId);
+      publishIfChanged();
+    }
   }
 
   @Override

@@ -64,6 +64,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
+import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.config.binding.BindingSuggestionDto;
 import org.sonarsource.sonarlint.core.rpc.protocol.backend.config.binding.BindingSuggestionOrigin;
@@ -192,7 +193,8 @@ class SonarLintVSCodeClientTests {
 
   AnalysisHelper analysisHelper = mock(AnalysisHelper.class);
   WorkspaceFolderBranchManager branchManager = mock(WorkspaceFolderBranchManager.class);
-  HotspotsAvailability hotspotsAvailability = mock(HotspotsAvailability.class);
+  @Mock
+  HotspotsAvailability hotspotsAvailability;
 
   private static final String PEM = """
     subject=CN=localhost,O=SonarSource SA,L=Geneva,ST=Geneva,C=CH
@@ -746,10 +748,18 @@ class SonarLintVSCodeClientTests {
   }
 
   @Test
+  void testDidChangeHotspotsAvailabilityToAvailable() {
+    underTest.didChangeHotspotsAvailability("file:///workspace/folder", true);
+
+    verify(hotspotsAvailability).markAvailable("file:///workspace/folder");
+    verifyNoMoreInteractions(client);
+  }
+
+  @Test
   void testDidChangeHotspotsAvailability() {
     underTest.didChangeHotspotsAvailability("file:///workspace/folder", false);
 
-    verify(hotspotsAvailability).changeAvailability("file:///workspace/folder", false);
+    verify(hotspotsAvailability).markUnavailable("file:///workspace/folder");
     verifyNoMoreInteractions(client);
   }
 
