@@ -855,6 +855,12 @@ public interface SonarLintExtendedLanguageClient extends LanguageClient {
   @JsonNotification("showHotspotsMigrationMessage")
   void showHotspotsMigrationMessage(ShowHotspotsMigrationMessageParams params);
 
+  @JsonNotification("didChangeHotspotsAvailability")
+  void didChangeHotspotsAvailability(HotspotsAvailabilityParams params);
+
+  record HotspotsAvailabilityParams(boolean available) {
+  }
+
   class SubmitNewCodeDefinitionParams {
 
     String folderUri;
