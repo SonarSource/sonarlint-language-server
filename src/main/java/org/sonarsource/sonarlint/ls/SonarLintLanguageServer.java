@@ -139,6 +139,7 @@ import org.sonarsource.sonarlint.ls.clientapi.SonarLintVSCodeClient;
 import org.sonarsource.sonarlint.ls.connected.DependencyRisksCache;
 import org.sonarsource.sonarlint.ls.connected.BindingSources;
 import org.sonarsource.sonarlint.ls.scopes.ConfigurationScopeManager;
+import org.sonarsource.sonarlint.ls.scopes.HotspotsAvailability;
 import org.sonarsource.sonarlint.ls.connected.FolderSettingsBindingSource;
 import org.sonarsource.sonarlint.ls.connected.ProjectBindingManager;
 import org.sonarsource.sonarlint.ls.connected.SonarConfigBindingSource;
@@ -278,6 +279,9 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
     this.bindingManager = new ProjectBindingManager(workspaceFoldersManager, settingsManager,
       client, lsLogOutput, backendServiceFacade, openNotebooksCache, configurationScopeManager);
     this.configurationScopeManager.addListener(bindingManager);
+    var hotspotsAvailability = new HotspotsAvailability(client, configurationScopeManager);
+    this.configurationScopeManager.addListener(hotspotsAvailability);
+    vsCodeClient.setHotspotsAvailability(hotspotsAvailability);
     vsCodeClient.setBindingManager(bindingManager);
     this.telemetry = new SonarLintTelemetry(backendServiceFacade, lsLogOutput);
     this.backendServiceFacade.setTelemetry(telemetry);
@@ -304,6 +308,7 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
     vsCodeClient.setBranchManager(branchManager);
     this.workspaceFoldersManager.addListener(this.branchManager);
     this.workspaceFoldersManager.addListener(configurationScopeManager);
+    this.workspaceFoldersManager.addListener(hotspotsAvailability);
     this.workspaceFoldersManager.addListener(new BindingSourceTelemetry(workspaceFoldersManager, configurationScopeManager, bindingSourceObservations, telemetry));
     var cleanAsYouCodeManager = new CleanAsYouCodeManager(diagnosticPublisher, openFilesCache, backendServiceFacade);
     this.settingsManager.addListener(cleanAsYouCodeManager);
