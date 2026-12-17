@@ -85,6 +85,7 @@ import org.sonarsource.sonarlint.core.rpc.protocol.client.fix.FileEditDto;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.fix.FixSuggestionDto;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.fix.LineRangeDto;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.hotspot.HotspotDetailsDto;
+import org.sonarsource.sonarlint.core.rpc.protocol.client.hotspot.ShowHotspotsMigrationMessageParams;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.http.ProxyDto;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.http.X509CertificateDto;
 import org.sonarsource.sonarlint.core.rpc.protocol.client.info.GetClientLiveInfoResponse;
@@ -715,6 +716,17 @@ class SonarLintVSCodeClientTests {
     verifyNoMoreInteractions(client);
     assertThat(branchCaptor.getValue().getDoNotShowAgainId()).isEqualTo(doNotShowAgainId);
     assertThat(branchCaptor.getValue().getText()).isEqualTo(message);
+  }
+
+  @Test
+  void testShowHotspotsMigrationMessage() {
+    var params = new ShowHotspotsMigrationMessageParams("sonarlint.hotspots.migration.id", "configId", "Hotspots are deprecated",
+      "https://docs.sonarsource.com/hotspots-migration");
+
+    underTest.showHotspotsMigrationMessage(params);
+
+    verify(client).showHotspotsMigrationMessage(params);
+    verifyNoMoreInteractions(client);
   }
 
   @Test
