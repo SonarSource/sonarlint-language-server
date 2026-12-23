@@ -83,6 +83,7 @@ import org.sonarsource.sonarlint.ls.SonarLintExtendedLanguageClient.ShowRuleDesc
 import org.sonarsource.sonarlint.ls.backend.BackendServiceFacade;
 import org.sonarsource.sonarlint.ls.commands.ShowAllLocationsCommand;
 import org.sonarsource.sonarlint.ls.connected.DelegatingFinding;
+import org.sonarsource.sonarlint.ls.connected.ProjectBinding;
 import org.sonarsource.sonarlint.ls.connected.ProjectBindingManager;
 import org.sonarsource.sonarlint.ls.connected.TaintVulnerabilitiesCache;
 import org.sonarsource.sonarlint.ls.domain.LSLanguage;
@@ -206,6 +207,10 @@ public class CommandManager {
           new CheckStatusChangePermittedParams(connectionId, key)));
       }
     }
+    // One wait for the whole batch, because a wait for each check adds up to the timeout multiplied by the number of issues
+    var allChecks = CompletableFuture.allOf(futures.values().toArray(CompletableFuture[]::new)).handle((done, error) -> true);
+    Utils.safelyGetCompletableFuture(allChecks, logOutput);
+    futures.values().removeIf(check -> !check.isDone() && check.cancel(true));
     return futures;
   }
 
