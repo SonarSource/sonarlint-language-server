@@ -228,13 +228,25 @@ class CommandManagerTests {
     var codeActions = assertTimeoutPreemptively(Duration.ofSeconds(10),
       () -> underTest.computeCodeActions(params, NOP_CANCEL_TOKEN));
 
-    assertThat(codeActions).extracting(c -> c.getRight().getTitle()).hasSize(6).allMatch(title -> title.startsWith("SonarQube: Show issue details"));
+    assertThat(codeActions).extracting(c -> c.getRight().getTitle())
+      .hasSize(12).filteredOn(title -> title.startsWith("SonarQube: Resolve issue violating rule")).hasSize(6);
+  }
+
+  @Test
+  void codeActionsShouldNotOfferToResolveIssueWhenPermissionCheckFails() {
+    var params = codeActionParamsForBoundIssuesWithPendingChecks("XYZ");
+    when(backendService.checkChangeIssueStatusPermitted(any())).thenReturn(CompletableFuture.failedFuture(new IllegalStateException()));
+
+    var codeActions = underTest.computeCodeActions(params, NOP_CANCEL_TOKEN);
+
+    assertThat(codeActions).extracting(c -> c.getRight().getTitle()).containsOnly("SonarQube: Show issue details for 'XYZ'");
   }
 
   private CodeActionParams codeActionParamsForBoundIssuesWithPendingChecks(String... ruleKeys) {
     when(bindingManager.getBinding(URI.create(FILE_URI))).thenReturn(Optional.of(mockBinding));
     when(mockBinding.connectionId()).thenReturn("connectionId");
     when(backendService.checkChangeIssueStatusPermitted(any())).thenAnswer(invocation -> new CompletableFuture<>());
+    when(workspaceFoldersManager.findFolderForFile(URI.create(FILE_URI))).thenReturn(Optional.of(mock(WorkspaceFolderWrapper.class)));
     var diagnostics = Arrays.stream(ruleKeys).map(ruleKey -> {
       var diagnostic = new Diagnostic(FAKE_RANGE, "Foo", DiagnosticSeverity.Error, SONARLINT_SOURCE, ruleKey);
       var issue = mock(DelegatingIssue.class);
