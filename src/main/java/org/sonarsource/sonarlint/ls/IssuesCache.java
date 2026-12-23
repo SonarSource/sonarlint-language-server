@@ -31,6 +31,7 @@ import org.sonarsource.sonarlint.core.rpc.protocol.client.issue.RaisedFindingDto
 import org.sonarsource.sonarlint.ls.connected.DelegatingFinding;
 import org.sonarsource.sonarlint.ls.connected.DelegatingIssue;
 
+import static org.sonarsource.sonarlint.ls.util.URIUtils.toFileUri;
 import static org.sonarsource.sonarlint.ls.util.Utils.isDelegatingIssueWithServerIssueKey;
 
 public class IssuesCache {
@@ -52,7 +53,7 @@ public class IssuesCache {
   }
 
   public void removeFindingWithServerKey(String fileUriStr, String key) {
-    var fileUri = URI.create(fileUriStr);
+    var fileUri = toFileUri(fileUriStr);
     var issues = issuesPerIdPerFileURI.get(fileUri);
     if (issues != null) {
       var first = issues.entrySet()

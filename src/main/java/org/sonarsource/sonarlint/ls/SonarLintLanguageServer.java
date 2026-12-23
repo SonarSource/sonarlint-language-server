@@ -180,6 +180,7 @@ import static org.sonarsource.sonarlint.ls.CommandManager.SONARLINT_SHOW_SECURIT
 import static org.sonarsource.sonarlint.ls.SonarLintExtendedLanguageClient.ConnectionCheckResult.failure;
 import static org.sonarsource.sonarlint.ls.SonarLintExtendedLanguageClient.ConnectionCheckResult.success;
 import static org.sonarsource.sonarlint.ls.util.URIUtils.getFullFileUriFromFragments;
+import static org.sonarsource.sonarlint.ls.util.URIUtils.toFileUri;
 import static org.sonarsource.sonarlint.ls.util.Utils.getConnectionNameFromConnectionCheckParams;
 import static org.sonarsource.sonarlint.ls.util.Utils.getValidateConnectionParamsForNewConnection;
 import static org.sonarsource.sonarlint.ls.util.Utils.hotspotStatusOfTitle;
@@ -482,8 +483,8 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
 
   @Override
   public void didOpen(DidOpenTextDocumentParams params) {
-    var uri = create(params.getTextDocument().getUri());
-    client.isOpenInEditor(uri.toString()).thenAccept(isOpen -> {
+    var uri = toFileUri(params.getTextDocument().getUri());
+    client.isOpenInEditor(params.getTextDocument().getUri()).thenAccept(isOpen -> {
       if (Boolean.TRUE.equals(isOpen)) {
         if (openNotebooksCache.isNotebook(uri)) {
           lsLogOutput.debug(String.format("Skipping text document analysis of notebook \"%s\"", uri));
@@ -504,7 +505,7 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
 
   @Override
   public void didChange(DidChangeTextDocumentParams params) {
-    var uri = create(params.getTextDocument().getUri());
+    var uri = toFileUri(params.getTextDocument().getUri());
     openFilesCache.didChange(uri, params.getContentChanges().get(0).getText(), params.getTextDocument().getVersion());
     Optional<VersionedOpenFile> file = openFilesCache.getFile(uri);
     if (file.isEmpty()) {
@@ -520,7 +521,7 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
 
   @Override
   public void didClose(DidCloseTextDocumentParams params) {
-    var uri = create(params.getTextDocument().getUri());
+    var uri = toFileUri(params.getTextDocument().getUri());
     openFilesCache.didClose(uri);
     javaConfigCache.didClose(uri);
     issuesCache.clear(uri);
@@ -587,7 +588,7 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
 
   @Override
   public void didOpen(DidOpenNotebookDocumentParams params) {
-    var notebookUri = create(params.getNotebookDocument().getUri());
+    var notebookUri = toFileUri(params.getNotebookDocument().getUri());
     var notebookFile = openNotebooksCache.didOpen(notebookUri, params.getNotebookDocument().getVersion(), params.getCellTextDocuments());
     var versionedOpenFile = notebookFile.asVersionedOpenFile();
 
@@ -604,8 +605,9 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
 
   @Override
   public void didChange(DidChangeNotebookDocumentParams params) {
-    openNotebooksCache.didChange(create(params.getNotebookDocument().getUri()), params.getNotebookDocument().getVersion(), params.getChange());
-    var openNotebook = openNotebooksCache.getFile(create(params.getNotebookDocument().getUri()));
+    var notebookUri = toFileUri(params.getNotebookDocument().getUri());
+    openNotebooksCache.didChange(notebookUri, params.getNotebookDocument().getVersion(), params.getChange());
+    var openNotebook = openNotebooksCache.getFile(notebookUri);
     if (openNotebook.isEmpty()) {
       lsLogOutput.warn("Illegal state: received change event for Notebook that is not open");
     } else {
@@ -624,7 +626,7 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
 
   @Override
   public void didClose(DidCloseNotebookDocumentParams params) {
-    var uri = create(params.getNotebookDocument().getUri());
+    var uri = toFileUri(params.getNotebookDocument().getUri());
     issuesCache.clear(uri);
     notebookDiagnosticPublisher.removeAllExistingDiagnosticsForNotebook(uri);
     openNotebooksCache.didClose(uri);
@@ -831,7 +833,7 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
   public void openHotspotInBrowser(OpenHotspotInBrowserLsParams params) {
     CompletableFutures.computeAsync(cancelToken -> {
       var hotspotId = params.getHotspotId();
-      var fileUri = create(params.getFileUri());
+      var fileUri = toFileUri(params.getFileUri());
       var folderForFileOptional = workspaceFoldersManager.findFolderForFile(fileUri);
       if (folderForFileOptional.isEmpty()) {
         var message = "Can't find workspace folder for file "
@@ -997,7 +999,7 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
         issuesCache.removeFindingWithServerKey(params.getFileUri(), key);
       }
 
-      diagnosticPublisher.publishDiagnostics(create(params.getFileUri()), false);
+      diagnosticPublisher.publishDiagnostics(toFileUri(params.getFileUri()), false);
       client.showMessage(new MessageParams(MessageType.Info, "Issue status was changed"));
     }).exceptionally(t -> {
       lsLogOutput.errorWithStackTrace("Error changing issue status", t);
@@ -1049,9 +1051,10 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
 
   @Override
   public CompletableFuture<Void> changeHotspotStatus(ChangeHotspotStatusParams params) {
-    workspaceFoldersManager.findFolderForFile(create(params.getFileUri()))
+    var fileUri = toFileUri(params.getFileUri());
+    workspaceFoldersManager.findFolderForFile(fileUri)
       .orElseThrow(() -> new IllegalStateException("No workspace found"));
-    var configScopeId = configurationScopeManager.resolveConfigScopeId(create(params.getFileUri()));
+    var configScopeId = configurationScopeManager.resolveConfigScopeId(fileUri);
     var hotspotStatus = hotspotStatusOfTitle(params.getNewStatus());
     var coreParams = new org.sonarsource.sonarlint.core.rpc.protocol.backend.hotspot.ChangeHotspotStatusParams(
       configScopeId, params.getHotspotKey(), hotspotStatus);
@@ -1062,7 +1065,7 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
       } else {
         securityHotspotsCache.updateHotspotStatus(params.getFileUri(), key, hotspotStatus);
       }
-      diagnosticPublisher.publishHotspots(create(params.getFileUri()));
+      diagnosticPublisher.publishHotspots(fileUri);
       client.showMessage(new MessageParams(MessageType.Info, "Hotspot status was changed"));
     }).exceptionally(t -> {
       lsLogOutput.errorWithStackTrace("Error changing hotspot status", t);
@@ -1124,20 +1127,19 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
     URI documentUri;
     VersionedOpenFile versionedOpenFile;
     if (notebookUriStr != null) {
-      documentUri = create(notebookUriStr);
+      documentUri = toFileUri(notebookUriStr);
       var version = params.notebookVersion();
-      var notebookUri = create(notebookUriStr);
       requireNonNull(version);
       var cells = requireNonNull(params.notebookCells());
       var notebookFile = VersionedOpenNotebook.create(
-        notebookUri, version,
+        documentUri, version,
         cells, notebookDiagnosticPublisher);
       versionedOpenFile = notebookFile.asVersionedOpenFile();
-      openNotebooksCache.didOpen(notebookUri, version, cells);
+      openNotebooksCache.didOpen(documentUri, version, cells);
     } else {
       var document = requireNonNull(params.textDocument());
-      documentUri = create(document.getUri());
-      versionedOpenFile = openFilesCache.didOpen(create(document.getUri()), document.getLanguageId(), document.getText(), document.getVersion());
+      documentUri = toFileUri(document.getUri());
+      versionedOpenFile = openFilesCache.didOpen(documentUri, document.getLanguageId(), document.getText(), document.getVersion());
     }
     if (versionedOpenFile != null) {
       var configScopeId = configurationScopeManager.findConfigScopeId(documentUri);
