@@ -246,12 +246,14 @@ class CommandManagerTests {
     when(bindingManager.getBinding(URI.create(FILE_URI))).thenReturn(Optional.of(mockBinding));
     when(mockBinding.connectionId()).thenReturn("connectionId");
     when(backendService.checkChangeIssueStatusPermitted(any())).thenAnswer(invocation -> new CompletableFuture<>());
-    when(workspaceFoldersManager.findFolderForFile(URI.create(FILE_URI))).thenReturn(Optional.of(mock(WorkspaceFolderWrapper.class)));
+    var folderWrapper = mock(WorkspaceFolderWrapper.class);
+    when(workspaceFoldersManager.findFolderForFile(URI.create(FILE_URI))).thenReturn(Optional.of(folderWrapper));
     var diagnostics = Arrays.stream(ruleKeys).map(ruleKey -> {
       var diagnostic = new Diagnostic(FAKE_RANGE, "Foo", DiagnosticSeverity.Error, SONARLINT_SOURCE, ruleKey);
       var issue = mock(DelegatingIssue.class);
       when(issue.getIssueId()).thenReturn(UUID.randomUUID());
-      when(issue.getFinding()).thenReturn(mock(RaisedIssueDto.class));
+      var raisedFinding = mock(RaisedIssueDto.class);
+      when(issue.getFinding()).thenReturn(raisedFinding);
       when(issuesCache.getIssueForDiagnostic(URI.create(FILE_URI), diagnostic)).thenReturn(Optional.of(issue));
       return diagnostic;
     }).toList();
