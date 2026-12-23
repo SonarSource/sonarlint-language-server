@@ -22,7 +22,9 @@ package org.sonarsource.sonarlint.ls;
 import com.google.gson.JsonPrimitive;
 import java.net.URI;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -30,6 +32,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import java.util.concurrent.Executors;
 import org.eclipse.lsp4j.CodeActionContext;
 import org.eclipse.lsp4j.CodeActionParams;
 import org.eclipse.lsp4j.Diagnostic;
@@ -102,11 +105,13 @@ import testutils.SonarLintLogTester;
 
 import static java.util.Collections.emptyList;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
@@ -201,6 +206,44 @@ class CommandManagerTests {
 
     assertThat(codeActions).extracting(c -> c.getRight().getTitle()).containsOnly("SonarQube: Show issue details for 'XYZ'",
       "SonarQube: Resolve issue violating rule 'XYZ' as...");
+  }
+
+  @Test
+  void codeActionsShouldNotWaitForOnePermissionCheckBeforeStartingTheNext() {
+    var params = codeActionParamsForBoundIssuesWithPendingChecks("XYZ", "ABC");
+    var executor = Executors.newSingleThreadExecutor();
+    try {
+      executor.submit(() -> underTest.computeCodeActions(params, NOP_CANCEL_TOKEN));
+
+      verify(backendService, timeout(10_000).times(2)).checkChangeIssueStatusPermitted(any());
+    } finally {
+      executor.shutdownNow();
+    }
+  }
+
+  @Test
+  void codeActionsShouldBeReturnedWhenPermissionCheckNeverCompletes() {
+    var params = codeActionParamsForBoundIssuesWithPendingChecks("S1", "S2", "S3", "S4", "S5", "S6");
+
+    var codeActions = assertTimeoutPreemptively(Duration.ofSeconds(10),
+      () -> underTest.computeCodeActions(params, NOP_CANCEL_TOKEN));
+
+    assertThat(codeActions).extracting(c -> c.getRight().getTitle()).hasSize(6).allMatch(title -> title.startsWith("SonarQube: Show issue details"));
+  }
+
+  private CodeActionParams codeActionParamsForBoundIssuesWithPendingChecks(String... ruleKeys) {
+    when(bindingManager.getBinding(URI.create(FILE_URI))).thenReturn(Optional.of(mockBinding));
+    when(mockBinding.connectionId()).thenReturn("connectionId");
+    when(backendService.checkChangeIssueStatusPermitted(any())).thenAnswer(invocation -> new CompletableFuture<>());
+    var diagnostics = Arrays.stream(ruleKeys).map(ruleKey -> {
+      var diagnostic = new Diagnostic(FAKE_RANGE, "Foo", DiagnosticSeverity.Error, SONARLINT_SOURCE, ruleKey);
+      var issue = mock(DelegatingIssue.class);
+      when(issue.getIssueId()).thenReturn(UUID.randomUUID());
+      when(issue.getFinding()).thenReturn(mock(RaisedIssueDto.class));
+      when(issuesCache.getIssueForDiagnostic(URI.create(FILE_URI), diagnostic)).thenReturn(Optional.of(issue));
+      return diagnostic;
+    }).toList();
+    return new CodeActionParams(FAKE_TEXT_DOCUMENT, FAKE_RANGE, new CodeActionContext(diagnostics));
   }
 
   @Test
