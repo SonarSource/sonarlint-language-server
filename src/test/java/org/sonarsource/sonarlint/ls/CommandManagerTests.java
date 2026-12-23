@@ -230,7 +230,7 @@ class CommandManagerTests {
       () -> underTest.computeCodeActions(params, NOP_CANCEL_TOKEN));
 
     assertThat(codeActions).extracting(c -> c.getRight().getTitle())
-      .hasSize(12).filteredOn(title -> title.startsWith("SonarQube: Resolve issue violating rule")).hasSize(6);
+      .hasSize(6).allMatch(title -> title.startsWith("SonarQube: Show issue details"));
   }
 
   @Test
@@ -247,8 +247,6 @@ class CommandManagerTests {
     when(bindingManager.getBinding(URI.create(FILE_URI))).thenReturn(Optional.of(mockBinding));
     when(mockBinding.connectionId()).thenReturn("connectionId");
     when(backendService.checkChangeIssueStatusPermitted(any())).thenAnswer(invocation -> new CompletableFuture<>());
-    var folderWrapper = mock(WorkspaceFolderWrapper.class);
-    when(workspaceFoldersManager.findFolderForFile(URI.create(FILE_URI))).thenReturn(Optional.of(folderWrapper));
     var diagnostics = Arrays.stream(ruleKeys).map(ruleKey -> {
       var diagnostic = new Diagnostic(FAKE_RANGE, "Foo", DiagnosticSeverity.Error, SONARLINT_SOURCE, ruleKey);
       var issue = mock(DelegatingIssue.class);
