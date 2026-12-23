@@ -422,9 +422,7 @@ public class SonarLintVSCodeClient implements SonarLintRpcClientDelegate {
       logOutput.errorWithStackTrace("Cannot determine if user has Joined IDE Labs or not", e);
       return new TelemetryClientLiveAttributesResponse(Map.of());
     } catch (TimeoutException e) {
-      if (pending != null) {
-        pending.cancel(true);
-      }
+      pending.cancel(true);
       logOutput.warn("Timed out waiting for hasJoinedIdeLabs from the LSP client; skipping IDE Labs telemetry attributes");
       return new TelemetryClientLiveAttributesResponse(Map.of());
     } catch (ExecutionException e) {
