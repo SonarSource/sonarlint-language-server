@@ -210,7 +210,6 @@ public class CommandManager {
     // One wait for the whole batch, because a wait for each check adds up to the timeout multiplied by the number of issues
     var allChecks = CompletableFuture.allOf(futures.values().toArray(CompletableFuture[]::new)).handle((done, error) -> true);
     Utils.safelyGetCompletableFuture(allChecks, logOutput);
-    // A timeout does not tell that the change is forbidden. Offer the action: the client checks the permission again when the user selects it.
     futures.values().removeIf(check -> !check.isDone() && check.cancel(true));
     return futures;
   }
