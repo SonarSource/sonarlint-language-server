@@ -35,6 +35,7 @@ import org.sonarsource.sonarlint.core.rpc.protocol.client.hotspot.RaisedHotspotD
 import org.sonarsource.sonarlint.ls.connected.DelegatingHotspot;
 import org.sonarsource.sonarlint.ls.file.VersionedOpenFile;
 
+import static org.sonarsource.sonarlint.ls.util.URIUtils.toFileUri;
 import static org.sonarsource.sonarlint.ls.util.Utils.isDelegatingIssueWithServerIssueKey;
 
 public class HotspotsCache {
@@ -70,7 +71,7 @@ public class HotspotsCache {
   }
 
   public void removeFindingWithServerKey(String fileUriStr, String key) {
-    var fileUri = URI.create(fileUriStr);
+    var fileUri = toFileUri(fileUriStr);
     var hotspots = hotspotsPerIdPerFileURI.get(fileUri);
     if (hotspots != null) {
       var first = hotspots.entrySet()
@@ -87,7 +88,7 @@ public class HotspotsCache {
   }
 
   public Optional<Map.Entry<String, RaisedHotspotDto>> findHotspotPerId(String fileUriStr, String serverIssueKey) {
-    var fileUri = URI.create(fileUriStr);
+    var fileUri = toFileUri(fileUriStr);
     var hotspots = hotspotsPerIdPerFileURI.get(fileUri);
     if (hotspots != null) {
       return hotspots.entrySet()
@@ -103,9 +104,10 @@ public class HotspotsCache {
     var hotspotPerId = findHotspotPerId(fileUriStr, serverIssueKey);
     if (hotspotPerId.isPresent()) {
       var raisedFindings = hotspotPerId.get().getValue();
-      var delegatingHotspot = new DelegatingHotspot(raisedFindings, URI.create(fileUriStr), raisedFindings.getStatus(), raisedFindings.getVulnerabilityProbability());
+      var fileUri = toFileUri(fileUriStr);
+      var delegatingHotspot = new DelegatingHotspot(raisedFindings, fileUri, raisedFindings.getStatus(), raisedFindings.getVulnerabilityProbability());
       var clonedDelegatingHotspot = delegatingHotspot.cloneWithNewStatus(newStatus);
-      var hotspotsByKey = hotspotsPerIdPerFileURI.get(URI.create(fileUriStr));
+      var hotspotsByKey = hotspotsPerIdPerFileURI.get(fileUri);
       if (hotspotsByKey != null) {
         hotspotsByKey.put(hotspotPerId.get().getKey(), clonedDelegatingHotspot);
       }

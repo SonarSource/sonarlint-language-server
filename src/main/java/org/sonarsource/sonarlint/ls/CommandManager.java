@@ -98,10 +98,10 @@ import org.sonarsource.sonarlint.ls.telemetry.SonarLintTelemetry;
 import org.sonarsource.sonarlint.ls.util.EnumLabelsMapper;
 import org.sonarsource.sonarlint.ls.util.Utils;
 
-import static java.net.URI.create;
 import static org.sonarsource.sonarlint.core.client.utils.CleanCodeAttribute.fromDto;
 import static org.sonarsource.sonarlint.ls.clientapi.SonarLintVSCodeClient.SONARLINT_SOURCE;
 import static org.sonarsource.sonarlint.ls.util.EnumLabelsMapper.cleanCodeAttributeToLabel;
+import static org.sonarsource.sonarlint.ls.util.URIUtils.toFileUri;
 import static org.sonarsource.sonarlint.ls.util.Utils.interrupted;
 
 public class CommandManager {
@@ -193,7 +193,7 @@ public class CommandManager {
 
   private void computeCodeActionsForSonarLintIssues(Diagnostic diagnostic, List<Either<Command, CodeAction>> codeActions,
     CodeActionParams params, CancelChecker cancelToken) {
-    var uri = create(params.getTextDocument().getUri());
+    var uri = toFileUri(params.getTextDocument().getUri());
     var binding = bindingManager.getBinding(uri);
 
     var ruleKey = diagnostic.getCode().getLeft();
@@ -356,7 +356,7 @@ public class CommandManager {
   }
 
   public CompletableFuture<ShowRuleDescriptionParams> getFindingDetails(String fileUri, String issueKey) {
-    var configScopeId = scopeManager.resolveConfigScopeId(create(fileUri));
+    var configScopeId = scopeManager.resolveConfigScopeId(toFileUri(fileUri));
 
     return backendServiceFacade.getBackendService().getEffectiveIssueDetails(configScopeId, UUID.fromString(issueKey))
       .thenApply(detailsResponse -> createShowRuleDescriptionParams(detailsResponse.getDetails()))
@@ -369,7 +369,7 @@ public class CommandManager {
   }
 
   public CompletableFuture<ShowRuleDescriptionParams> getEffectiveRuleDetails(String fileUri, String ruleKey) {
-    var configScopeId = scopeManager.resolveConfigScopeId(create(fileUri));
+    var configScopeId = scopeManager.resolveConfigScopeId(toFileUri(fileUri));
 
     return backendServiceFacade.getBackendService().getEffectiveRuleDetails(configScopeId, ruleKey, "")
       .thenApply(detailsResponse -> {
@@ -574,7 +574,7 @@ public class CommandManager {
   private void handleSuggestFixCommand(ExecuteCommandParams params) {
     var issueId = getAsString(params.getArguments().get(0));
     var fileUri = getAsString(params.getArguments().get(1));
-    var configScopeId = scopeManager.resolveConfigScopeId(create(fileUri));
+    var configScopeId = scopeManager.resolveConfigScopeId(toFileUri(fileUri));
     handleSuggestFixFromCodeActionCommand(new ExecuteCommandParams(SONARLINT_SUGGEST_FIX_FROM_CODE_ACTION_COMMAND,
       List.of(new JsonPrimitive(configScopeId), new JsonPrimitive(issueId), new JsonPrimitive(fileUri))));
   }
@@ -582,7 +582,7 @@ public class CommandManager {
   private void handleBrowseTaintVulnerability(ExecuteCommandParams params) {
     var issueKey = getAsString(params.getArguments().get(0));
     var fileUri = getAsString(params.getArguments().get(1));
-    var binding = bindingManager.getBinding(create(fileUri));
+    var binding = bindingManager.getBinding(toFileUri(fileUri));
     var actualBinding = binding.orElseThrow(() -> new IllegalStateException("Binding not found for taint vulnerability"));
     var serverUrl = settingsManager.getCurrentSettings().getServerConnections().get(actualBinding.connectionId()).getServerUrl();
     var projectKey = UrlUtils.urlEncode(actualBinding.projectKey());
@@ -605,7 +605,7 @@ public class CommandManager {
     telemetry.issueInvestigatedLocally();
     var issueId = getAsString(params.getArguments().get(0));
     var fileUri = getAsString(params.getArguments().get(1));
-    var issue = issuesCache.getIssueById(create(fileUri), issueId);
+    var issue = issuesCache.getIssueById(toFileUri(fileUri), issueId);
     if (issue.isEmpty()) {
       logOutput.error("Could not find issue with id " + issueId + ". Cannot show flows.");
       return;
@@ -616,7 +616,7 @@ public class CommandManager {
   private void handleShowHotspotFlows(ExecuteCommandParams params) {
     var fileUri = getAsString(params.getArguments().get(0));
     var hotspotKey = getAsString(params.getArguments().get(1));
-    var hotspot = securityHotspotsCache.get(create(fileUri)).get(hotspotKey);
+    var hotspot = securityHotspotsCache.get(toFileUri(fileUri)).get(hotspotKey);
     if (hotspot == null) {
       logOutput.error("Hotspot is not found during showing flows");
       return;

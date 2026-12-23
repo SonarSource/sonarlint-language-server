@@ -30,6 +30,22 @@ public class URIUtils {
   private URIUtils() {
     // static stuff only
   }
+
+  // Use the same key as listFiles and embedded analysis, even when the editor escapes e.g. @ or parentheses.
+  public static URI toFileUri(String value) {
+    var uri = URI.create(value);
+    if (!"file".equalsIgnoreCase(uri.getScheme()) || uri.isOpaque() || uri.getAuthority() != null
+      || uri.getQuery() != null || uri.getFragment() != null || !value.contains("%")) {
+      return uri;
+    }
+    try {
+      return Path.of(uri).toUri();
+    } catch (IllegalArgumentException e) {
+      // Preserve URIs that cannot be represented on this filesystem.
+      return uri;
+    }
+  }
+
   public static String uriStringWithTrailingSlash(String uriString) {
     return uriString.endsWith("/") ? uriString : uriString.concat("/");
   }

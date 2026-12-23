@@ -51,6 +51,7 @@ import static org.mockito.Mockito.when;
 
 class ForcedAnalysisCoordinatorTests {
 
+  private final SonarLintExtendedLanguageClient client = mock(SonarLintExtendedLanguageClient.class);
   private ForcedAnalysisCoordinator underTest;
   private OpenFilesCache openFilesCache;
   private LanguageClientLogger lsLogOutput;
@@ -64,7 +65,6 @@ class ForcedAnalysisCoordinatorTests {
   @BeforeEach
   void init() {
     lsLogOutput = mock(LanguageClientLogger.class);
-    SonarLintExtendedLanguageClient client = mock(SonarLintExtendedLanguageClient.class);
     when(client.filterOutExcludedFiles(any()))
       .thenReturn(CompletableFuture.completedFuture(
         new SonarLintExtendedLanguageClient.FileUrisResult(List.of("file://Foo1.java", "file://Foo2.java"))));
@@ -77,6 +77,19 @@ class ForcedAnalysisCoordinatorTests {
       new WorkspaceFolder("file:///my/workspace/folder", "folder"), lsLogOutput)));
     when(scopeManager.resolveConfigScopeId(any())).thenReturn(workspaceFolderUri.toString());
 
+  }
+
+  @Test
+  void should_reanalyze_files_reencoded_by_the_editor_after_filtering() {
+    enableAutomaticAnalysis();
+    var file = URI.create("file:///C:/src/@slot/Foo.java");
+    openFilesCache.didOpen(file, "java", "class Foo {}", 1);
+    when(client.filterOutExcludedFiles(any())).thenReturn(CompletableFuture.completedFuture(
+      new SonarLintExtendedLanguageClient.FileUrisResult(List.of("file:///C:/src/%40slot/Foo.java"))));
+
+    underTest.didClasspathUpdate();
+
+    verify(backendService).analyzeFilesList(workspaceFolderUri.toString(), List.of(file));
   }
 
   @Test

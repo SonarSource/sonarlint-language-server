@@ -38,8 +38,10 @@ import org.sonarsource.sonarlint.ls.settings.WorkspaceFolderSettings;
 import org.sonarsource.sonarlint.ls.settings.WorkspaceFolderSettingsChangeListener;
 import org.sonarsource.sonarlint.ls.settings.WorkspaceSettings;
 import org.sonarsource.sonarlint.ls.settings.WorkspaceSettingsChangeListener;
+import org.sonarsource.sonarlint.ls.util.URIUtils;
 
 import static java.util.stream.Collectors.groupingBy;
+import static java.util.stream.Collectors.toSet;
 
 public class ForcedAnalysisCoordinator implements WorkspaceSettingsChangeListener, WorkspaceFolderSettingsChangeListener {
 
@@ -83,8 +85,8 @@ public class ForcedAnalysisCoordinator implements WorkspaceSettingsChangeListene
     var fileUrisParams = new SonarLintExtendedLanguageClient.FileUrisParams(uriStrings);
     client.filterOutExcludedFiles(fileUrisParams)
       .thenAccept(notIgnoredFileUris -> {
-        var notIgnoredFiles = files
-          .stream().filter(it -> notIgnoredFileUris.getFileUris().contains(it.getUri().toString()))
+        var includedUris = notIgnoredFileUris.getFileUris().stream().map(URIUtils::toFileUri).collect(toSet());
+        var notIgnoredFiles = files.stream().filter(it -> includedUris.contains(it.getUri()))
           .toList();
         var filesInAFolder = notIgnoredFiles.stream().filter(f -> workspaceFoldersManager.findFolderForFile(f.getUri()).isPresent()).toList();
         var filesByConfigScopeId = filesInAFolder.stream().collect(groupingBy(f -> scopeManager.resolveConfigScopeId(f.getUri())));
