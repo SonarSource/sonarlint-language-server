@@ -215,7 +215,8 @@ class CommandManagerTests {
     try {
       executor.submit(() -> underTest.computeCodeActions(params, NOP_CANCEL_TOKEN));
 
-      verify(backendService, timeout(10_000).times(2)).checkChangeIssueStatusPermitted(any());
+      // Shorter than the 2s permission check timeout, so that checks started one after the other fail this test
+      verify(backendService, timeout(1_000).times(2)).checkChangeIssueStatusPermitted(any());
     } finally {
       executor.shutdownNow();
     }
