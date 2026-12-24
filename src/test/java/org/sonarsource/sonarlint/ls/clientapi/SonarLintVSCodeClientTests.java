@@ -32,6 +32,7 @@ import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
@@ -148,6 +149,7 @@ import static org.assertj.core.api.Assertions.tuple;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -1321,6 +1323,15 @@ class SonarLintVSCodeClientTests {
 
     var result = underTest.getTelemetryLiveAttributes();
     assertThat(result).isNotNull();
+    assertThat(result.getAdditionalAttributes()).isEmpty();
+  }
+
+  @Test
+  void shouldReturnEmptyTelemetryLiveAttributesWhenClientNeverAnswers() {
+    when(client.hasJoinedIdeLabs()).thenReturn(new CompletableFuture<>());
+
+    var result = assertTimeoutPreemptively(Duration.ofSeconds(10), () -> underTest.getTelemetryLiveAttributes());
+
     assertThat(result.getAdditionalAttributes()).isEmpty();
   }
 
