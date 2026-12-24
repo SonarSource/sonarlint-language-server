@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.Executors;
@@ -105,6 +106,7 @@ import testutils.SonarLintLogTester;
 
 import static java.util.Collections.emptyList;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -241,6 +243,18 @@ class CommandManagerTests {
     var codeActions = underTest.computeCodeActions(params, NOP_CANCEL_TOKEN);
 
     assertThat(codeActions).extracting(c -> c.getRight().getTitle()).containsOnly("SonarQube: Show issue details for 'XYZ'");
+  }
+
+  @Test
+  void codeActionsShouldNotCheckPermissionsWhenRequestIsAlreadyCancelled() {
+    var params = codeActionParamsForBoundIssuesWithPendingChecks("XYZ");
+    CancelChecker cancelled = () -> {
+      throw new CancellationException();
+    };
+
+    assertThrows(CancellationException.class, () -> underTest.computeCodeActions(params, cancelled));
+
+    verify(backendService, never()).checkChangeIssueStatusPermitted(any());
   }
 
   private CodeActionParams codeActionParamsForBoundIssuesWithPendingChecks(String... ruleKeys) {

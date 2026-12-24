@@ -174,6 +174,7 @@ public class CommandManager {
       .toList();
     // Fan out per-diagnostic permission checks so their HTTP round-trips run concurrently
     // instead of serially blocking the LSP code action handler.
+    cancelToken.checkCanceled();
     var permissionChecks = launchPermissionChecks(sonarDiagnostics, params);
 
     var codeActions = new ArrayList<Either<Command, CodeAction>>();
