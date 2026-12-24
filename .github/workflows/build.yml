@@ -28,10 +28,10 @@ jobs:
     name: Build
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: SonarSource/mise-action-wrapper@65aa289d3f408f4999d13a52a14cde4f54b48442 # 2.0.0
+      - uses: SonarSource/mise-action-wrapper@e956145fd7f0f6b8963b36f0c0946f2cbe066f5f # 2.3.0
         with:
           version: 2026.11.14
-      - uses: SonarSource/ci-github-actions/build-maven@21206070b4306949454171904b8d2b4ec349b0c5 # 2.0.1
+      - uses: SonarSource/ci-github-actions/build-maven@676a3fc01aa9e81dfb7714a3e67c6b9d49f8dd29 # 2.12.1
         with:
           maven-args: -Dmaven.test.skip=true -Dsonar.skip=true
           deploy-pull-request: true
@@ -44,16 +44,16 @@ jobs:
     name: QA Linux
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: SonarSource/mise-action-wrapper@65aa289d3f408f4999d13a52a14cde4f54b48442 # 2.0.0
+      - uses: SonarSource/mise-action-wrapper@e956145fd7f0f6b8963b36f0c0946f2cbe066f5f # 2.3.0
         with:
           version: 2026.11.14
-      - uses: SonarSource/ci-github-actions/build-maven@21206070b4306949454171904b8d2b4ec349b0c5 # 2.0.1
+      - uses: SonarSource/ci-github-actions/build-maven@676a3fc01aa9e81dfb7714a3e67c6b9d49f8dd29 # 2.12.1
         with:
           maven-args: -Dmaven.install.skip=true -Dmaven.deploy.skip=true -P-deploy-sonarsource,-release,-sign
           artifactory-deployer-role: qa-deployer
           artifactory-reader-role: private-reader
       - name: Generate test report
-        uses: step-security/test-reporter@033644e32639f3077b48dc7c3a692b15fb929c8d # v3.0.0
+        uses: step-security/test-reporter@17e512c03c4872925520bbbcd3a49f16939a3bd8 # v3.3.1
         if: ${{ !cancelled() }}
         with:
           name: QA Linux Test Report
@@ -68,17 +68,17 @@ jobs:
     name: QA Windows
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: SonarSource/mise-action-wrapper@65aa289d3f408f4999d13a52a14cde4f54b48442 # 2.0.0
+      - uses: SonarSource/mise-action-wrapper@e956145fd7f0f6b8963b36f0c0946f2cbe066f5f # 2.3.0
         with:
           version: 2026.11.14
-      - uses: SonarSource/ci-github-actions/build-maven@21206070b4306949454171904b8d2b4ec349b0c5 # 2.0.1
+      - uses: SonarSource/ci-github-actions/build-maven@676a3fc01aa9e81dfb7714a3e67c6b9d49f8dd29 # 2.12.1
         with:
           artifactory-reader-role: private-reader
           artifactory-deployer-role: qa-deployer
           sonar-platform: none
           maven-args: -B -e -V -Dmaven.test.redirectTestOutputToFile=false
       - name: Generate test report
-        uses: step-security/test-reporter@033644e32639f3077b48dc7c3a692b15fb929c8d # v3.0.0
+        uses: step-security/test-reporter@17e512c03c4872925520bbbcd3a49f16939a3bd8 # v3.3.1
         if: ${{ !cancelled() }}
         with:
           name: QA Linux Test Report
@@ -92,6 +92,6 @@ jobs:
     runs-on: github-ubuntu-latest-s
     name: Promote
     steps:
-      - uses: SonarSource/ci-github-actions/promote@21206070b4306949454171904b8d2b4ec349b0c5 # 2.0.1
+      - uses: SonarSource/ci-github-actions/promote@676a3fc01aa9e81dfb7714a3e67c6b9d49f8dd29 # 2.12.1
         with:
           promote-pull-request: true
