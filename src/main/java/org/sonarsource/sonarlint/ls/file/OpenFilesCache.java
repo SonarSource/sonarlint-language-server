@@ -40,10 +40,6 @@ public class OpenFilesCache {
     this.lsLogOutput = lsLogOutput;
   }
 
-  public VersionedOpenFile didOpen(URI fileUri, String languageId, String fileContent, int version) {
-    return didOpen(fileUri, fileUri.toString(), languageId, fileContent, version);
-  }
-
   public VersionedOpenFile didOpen(URI fileUri, String editorUri, String languageId, String fileContent, int version) {
     var file = new VersionedOpenFile(fileUri, editorUri, languageId, version, fileContent);
     openFilesPerFileURI.put(fileUri, file);
@@ -57,8 +53,8 @@ public class OpenFilesCache {
     openFilesPerFileURI.computeIfPresent(fileUri, (uri, previous) -> new VersionedOpenFile(uri, previous.getEditorUri(), previous.getLanguageId(), version, fileContent));
   }
 
-  public void didClose(URI fileUri) {
-    openFilesPerFileURI.remove(fileUri);
+  public Optional<VersionedOpenFile> didClose(URI fileUri) {
+    return Optional.ofNullable(openFilesPerFileURI.remove(fileUri));
   }
 
   public Optional<VersionedOpenFile> getFile(URI fileUri) {

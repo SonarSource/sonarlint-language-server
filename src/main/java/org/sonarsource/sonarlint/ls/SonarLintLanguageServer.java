@@ -523,11 +523,11 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
   @Override
   public void didClose(DidCloseTextDocumentParams params) {
     var uri = toFileUri(params.getTextDocument().getUri());
+    var editorUri = openFilesCache.didClose(uri).map(VersionedOpenFile::getEditorUri).orElse(params.getTextDocument().getUri());
     javaConfigCache.didClose(uri);
     issuesCache.clear(uri);
     securityHotspotsCache.clear(uri);
-    diagnosticPublisher.publishDiagnostics(uri, false);
-    openFilesCache.didClose(uri);
+    diagnosticPublisher.clearDiagnostics(uri, editorUri);
     var configScopeId = configurationScopeManager.resolveConfigScopeId(uri);
     backendServiceFacade.getBackendService().didCloseFile(configScopeId, uri);
   }
@@ -593,9 +593,7 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
     var notebookFile = openNotebooksCache.didOpen(notebookUri, params.getNotebookDocument().getVersion(), params.getCellTextDocuments());
     var versionedOpenFile = notebookFile.asVersionedOpenFile();
 
-    if (openFilesCache.getFile(notebookUri).isPresent()) {
-      openFilesCache.didClose(notebookUri);
-    }
+    openFilesCache.didClose(notebookUri);
     CompletableFutures.computeAsync(cancelChecker -> {
       moduleEventsProcessor.notifyBackendWithFileLanguageAndContent(versionedOpenFile);
       configurationScopeManager.findConfigScopeId(notebookUri)

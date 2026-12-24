@@ -43,6 +43,7 @@ import org.sonarsource.sonarlint.ls.settings.WorkspaceFolderSettings;
 import org.sonarsource.sonarlint.ls.settings.WorkspaceSettings;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -83,12 +84,14 @@ class ForcedAnalysisCoordinatorTests {
   void should_reanalyze_files_reencoded_by_the_editor_after_filtering() {
     enableAutomaticAnalysis();
     var file = URI.create("file:///C:/src/@slot/Foo.java");
-    openFilesCache.didOpen(file, "java", "class Foo {}", 1);
+    var editorUri = "file:///C:/src/%40slot/Foo.java";
+    openFilesCache.didOpen(file, editorUri, "java", "class Foo {}", 1);
     when(client.filterOutExcludedFiles(any())).thenReturn(CompletableFuture.completedFuture(
-      new SonarLintExtendedLanguageClient.FileUrisResult(List.of("file:///C:/src/%40slot/Foo.java"))));
+      new SonarLintExtendedLanguageClient.FileUrisResult(List.of(editorUri))));
 
     underTest.didClasspathUpdate();
 
+    verify(client).filterOutExcludedFiles(argThat(params -> params.getFileUris().equals(List.of(editorUri))));
     verify(backendService).analyzeFilesList(workspaceFolderUri.toString(), List.of(file));
   }
 
@@ -98,11 +101,11 @@ class ForcedAnalysisCoordinatorTests {
       .thenReturn(new WorkspaceSettings(true, Collections.emptyMap(), Collections.emptyList(), Collections.emptyList(), Collections.emptyMap(),
         false, "", true, true, "", false));
     URI file1Uri = URI.create("file://Foo1.java");
-    openFilesCache.didOpen(file1Uri, "java", "class Foo1 {}", 1);
+    openFilesCache.didOpen(file1Uri, file1Uri.toString(), "java", "class Foo1 {}", 1);
     URI file2Uri = URI.create("file://Foo2.java");
-    openFilesCache.didOpen(file2Uri, "java", "class Foo2 {}", 1);
+    openFilesCache.didOpen(file2Uri, file2Uri.toString(), "java", "class Foo2 {}", 1);
     URI file3Uri = URI.create("file://Foo.js");
-    openFilesCache.didOpen(file3Uri, "javascript", "alert();", 1);
+    openFilesCache.didOpen(file3Uri, file3Uri.toString(), "javascript", "alert();", 1);
 
     underTest.didClasspathUpdate();
 
@@ -115,11 +118,11 @@ class ForcedAnalysisCoordinatorTests {
       .thenReturn(new WorkspaceSettings(true, Collections.emptyMap(), Collections.emptyList(), Collections.emptyList(), Collections.emptyMap(),
         false, "", true, true, "", false));
     URI file1Uri = URI.create("file://Foo1.java");
-    openFilesCache.didOpen(file1Uri, "java", "class Foo1 {}", 1);
+    openFilesCache.didOpen(file1Uri, file1Uri.toString(), "java", "class Foo1 {}", 1);
     URI file2Uri = URI.create("file://Foo2.java");
-    openFilesCache.didOpen(file2Uri, "java", "class Foo2 {}", 1);
+    openFilesCache.didOpen(file2Uri, file2Uri.toString(), "java", "class Foo2 {}", 1);
     URI file3Uri = URI.create("file://Foo.js");
-    openFilesCache.didOpen(file3Uri, "javascript", "alert();", 1);
+    openFilesCache.didOpen(file3Uri, file3Uri.toString(), "javascript", "alert();", 1);
 
     underTest.didServerModeChange(ServerMode.STANDARD);
 
@@ -128,9 +131,9 @@ class ForcedAnalysisCoordinatorTests {
 
   @Test
   void shouldNotScheduleAnalysisOnJavaServerModeChangeOutToStandard() {
-    openFilesCache.didOpen(URI.create("file://Foo1.java"), "java", "class Foo1 {}", 1);
-    openFilesCache.didOpen(URI.create("file://Foo2.java"), "java", "class Foo2 {}", 1);
-    openFilesCache.didOpen(URI.create("file://Foo.js"), "javascript", "alert();", 1);
+    openFilesCache.didOpen(URI.create("file://Foo1.java"), "file://Foo1.java", "java", "class Foo1 {}", 1);
+    openFilesCache.didOpen(URI.create("file://Foo2.java"), "file://Foo2.java", "java", "class Foo2 {}", 1);
+    openFilesCache.didOpen(URI.create("file://Foo.js"), "file://Foo.js", "javascript", "alert();", 1);
 
     underTest.didServerModeChange(ServerMode.LIGHTWEIGHT);
 
@@ -143,11 +146,11 @@ class ForcedAnalysisCoordinatorTests {
       .thenReturn(new WorkspaceSettings(false, Collections.emptyMap(), Collections.emptyList(), Collections.emptyList(), Collections.emptyMap(),
         false, "", true, false, "", false));
     URI file1Uri = URI.create("file://Foo1.java");
-    openFilesCache.didOpen(file1Uri, "java", "class Foo1 {}", 1);
+    openFilesCache.didOpen(file1Uri, file1Uri.toString(), "java", "class Foo1 {}", 1);
     URI file2Uri = URI.create("file://Foo2.java");
-    openFilesCache.didOpen(file2Uri, "java", "class Foo2 {}", 1);
+    openFilesCache.didOpen(file2Uri, file2Uri.toString(), "java", "class Foo2 {}", 1);
     URI file3Uri = URI.create("file://Foo.js");
-    openFilesCache.didOpen(file3Uri, "javascript", "alert();", 1);
+    openFilesCache.didOpen(file3Uri, file3Uri.toString(), "javascript", "alert();", 1);
 
     underTest.didClasspathUpdate();
     underTest.didServerModeChange(ServerMode.STANDARD);
@@ -160,8 +163,8 @@ class ForcedAnalysisCoordinatorTests {
   void aChangeOfThePathToCompileCommandsUpdatesTheScopesOfTheFolderBeforeAnalyzingItsCAndCppFiles() {
     enableAutomaticAnalysis();
     var cFile = URI.create("file://Foo1.java");
-    openFilesCache.didOpen(cFile, "c", "int main() { return 0; }", 1);
-    openFilesCache.didOpen(URI.create("file://Foo2.java"), "java", "class Foo2 {}", 1);
+    openFilesCache.didOpen(cFile, cFile.toString(), "c", "int main() { return 0; }", 1);
+    openFilesCache.didOpen(URI.create("file://Foo2.java"), "file://Foo2.java", "java", "class Foo2 {}", 1);
     var folder = workspaceFoldersManager.findFolderForFile(cFile).orElseThrow();
     var scopesUpdated = new CompletableFuture<Boolean>();
     when(scopeManager.update(folder)).thenReturn(scopesUpdated);
@@ -177,7 +180,7 @@ class ForcedAnalysisCoordinatorTests {
   void theCAndCppFilesAreStillAnalyzedWhenTheUpdateOfTheScopesFails() {
     enableAutomaticAnalysis();
     var cFile = URI.create("file://Foo1.java");
-    openFilesCache.didOpen(cFile, "c", "int main() { return 0; }", 1);
+    openFilesCache.didOpen(cFile, cFile.toString(), "c", "int main() { return 0; }", 1);
     var folder = workspaceFoldersManager.findFolderForFile(cFile).orElseThrow();
     when(scopeManager.update(folder)).thenReturn(CompletableFuture.failedFuture(new IllegalStateException("backend down")));
 
@@ -190,7 +193,7 @@ class ForcedAnalysisCoordinatorTests {
   void nothingIsUpdatedNorAnalyzedWhenThePathToCompileCommandsDoesNotChange() {
     enableAutomaticAnalysis();
     var cFile = URI.create("file://Foo1.java");
-    openFilesCache.didOpen(cFile, "c", "int main() { return 0; }", 1);
+    openFilesCache.didOpen(cFile, cFile.toString(), "c", "int main() { return 0; }", 1);
     var folder = workspaceFoldersManager.findFolderForFile(cFile).orElseThrow();
 
     underTest.onChange(folder, folderSettings("/build/compile_commands.json"), folderSettings("/build/compile_commands.json"));

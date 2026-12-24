@@ -94,6 +94,13 @@ public class DiagnosticPublisher {
     client.publishDiagnostics(createPublishDiagnosticsParams(f));
   }
 
+  public void clearDiagnostics(URI uri, String editorUri) {
+    if (!openNotebooksCache.isNotebook(uri)) {
+      client.publishSecurityHotspots(new PublishDiagnosticsParams(editorUri, Collections.emptyList()));
+      client.publishDiagnostics(new PublishDiagnosticsParams(editorUri, Collections.emptyList()));
+    }
+  }
+
   public void publishTaints(URI f) {
     client.publishTaintVulnerabilities(createPublishTaintsParams(f));
   }
