@@ -51,8 +51,7 @@ public class IssuesCache {
     });
   }
 
-  public void removeFindingWithServerKey(String fileUriStr, String key) {
-    var fileUri = URI.create(fileUriStr);
+  public void removeFindingWithServerKey(URI fileUri, String key) {
     var issues = issuesPerIdPerFileURI.get(fileUri);
     if (issues != null) {
       var first = issues.entrySet()

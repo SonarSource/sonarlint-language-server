@@ -373,6 +373,7 @@ public abstract class AbstractLanguageServerMediumTests {
 
   protected static class FakeLanguageClient implements SonarLintExtendedLanguageClient {
 
+    volatile int embeddedServerPort;
     Map<String, List<Diagnostic>> diagnostics = new ConcurrentHashMap<>();
     Map<String, List<Diagnostic>> taints = new ConcurrentHashMap<>();
     Map<String, List<Diagnostic>> dependencyRisks = new ConcurrentHashMap<>();
@@ -723,7 +724,7 @@ public abstract class AbstractLanguageServerMediumTests {
 
     @Override
     public void embeddedServerStarted(EmbeddedServerStartedParams params) {
-      // NOP
+      embeddedServerPort = params.getPort();
     }
 
     @Override

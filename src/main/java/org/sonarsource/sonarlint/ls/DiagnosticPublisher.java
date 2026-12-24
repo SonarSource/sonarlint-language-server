@@ -39,6 +39,8 @@ import org.sonarsource.sonarlint.ls.connected.DelegatingFinding;
 import org.sonarsource.sonarlint.ls.connected.DelegatingHotspot;
 import org.sonarsource.sonarlint.ls.connected.DependencyRisksCache;
 import org.sonarsource.sonarlint.ls.connected.TaintVulnerabilitiesCache;
+import org.sonarsource.sonarlint.ls.file.OpenFilesCache;
+import org.sonarsource.sonarlint.ls.file.VersionedOpenFile;
 import org.sonarsource.sonarlint.ls.notebooks.OpenNotebooksCache;
 
 import static org.sonarsource.sonarlint.ls.util.TextRangeUtils.convert;
@@ -61,11 +63,14 @@ public class DiagnosticPublisher {
   private final TaintVulnerabilitiesCache taintVulnerabilitiesCache;
   private final DependencyRisksCache dependencyRisksCache;
   private final OpenNotebooksCache openNotebooksCache;
+  private final OpenFilesCache openFilesCache;
 
   private boolean focusOnNewCode;
 
   public DiagnosticPublisher(SonarLintExtendedLanguageClient client, TaintVulnerabilitiesCache taintVulnerabilitiesCache,
-    IssuesCache issuesCache, HotspotsCache hotspotsCache, OpenNotebooksCache openNotebooksCache, DependencyRisksCache dependencyRisksCache) {
+    IssuesCache issuesCache, HotspotsCache hotspotsCache, OpenNotebooksCache openNotebooksCache, DependencyRisksCache dependencyRisksCache,
+    OpenFilesCache openFilesCache) {
+    this.openFilesCache = openFilesCache;
     this.client = client;
     this.taintVulnerabilitiesCache = taintVulnerabilitiesCache;
     this.issuesCache = issuesCache;
@@ -87,6 +92,13 @@ public class DiagnosticPublisher {
       client.publishSecurityHotspots(createPublishSecurityHotspotsParams(f));
     }
     client.publishDiagnostics(createPublishDiagnosticsParams(f));
+  }
+
+  public void clearDiagnostics(URI uri, String editorUri) {
+    if (!openNotebooksCache.isNotebook(uri)) {
+      client.publishSecurityHotspots(new PublishDiagnosticsParams(editorUri, Collections.emptyList()));
+      client.publishDiagnostics(new PublishDiagnosticsParams(editorUri, Collections.emptyList()));
+    }
   }
 
   public void publishTaints(URI f) {
@@ -270,6 +282,10 @@ public class DiagnosticPublisher {
     }
   }
 
+  private String editorUri(URI uri) {
+    return openFilesCache.getFile(uri).map(VersionedOpenFile::getEditorUri).orElseGet(uri::toString);
+  }
+
   private PublishDiagnosticsParams createPublishDiagnosticsParams(URI newUri) {
     var p = new PublishDiagnosticsParams();
 
@@ -284,7 +300,7 @@ public class DiagnosticPublisher {
       .sorted(DiagnosticPublisher.byLineNumber())
       .toList();
     p.setDiagnostics(diagnosticList);
-    p.setUri(newUri.toString());
+    p.setUri(editorUri(newUri));
 
     return p;
   }
@@ -298,7 +314,7 @@ public class DiagnosticPublisher {
       .sorted(DiagnosticPublisher.byLineNumber())
       .toList();
     p.setDiagnostics(diagnosticList);
-    p.setUri(newUri.toString());
+    p.setUri(editorUri(newUri));
 
     return p;
   }
@@ -312,7 +328,7 @@ public class DiagnosticPublisher {
       .map(e -> prepareDiagnostic(e.getValue(), e.getKey(), false, focusOnNewCode))
       .sorted(DiagnosticPublisher.byLineNumber())
       .toList());
-    p.setUri(newUri.toString());
+    p.setUri(editorUri(newUri));
 
     return p;
   }

@@ -30,15 +30,26 @@ import org.apache.commons.lang3.builder.ToStringBuilder;
 @Immutable
 public class VersionedOpenFile {
   private final URI uri;
+  private final String editorUri;
   private final String languageId;
   private final int version;
   private final String content;
 
   public VersionedOpenFile(URI uri, @Nullable String languageId, int version, @Nullable String content) {
+    this(uri, uri.toString(), languageId, version, content);
+  }
+
+  VersionedOpenFile(URI uri, String editorUri, @Nullable String languageId, int version, @Nullable String content) {
     this.uri = uri;
+    this.editorUri = editorUri;
     this.languageId = languageId;
     this.version = version;
     this.content = content;
+  }
+
+  // VS Code keys findings by the exact document URI, including its original escaping.
+  public String getEditorUri() {
+    return editorUri;
   }
 
   public URI getUri() {

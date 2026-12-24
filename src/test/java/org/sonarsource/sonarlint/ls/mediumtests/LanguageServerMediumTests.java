@@ -19,9 +19,14 @@
  */
 package org.sonarsource.sonarlint.ls.mediumtests;
 
+import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -442,18 +447,45 @@ class LanguageServerMediumTests extends AbstractLanguageServerMediumTests {
   }
 
   @Test
+  void analyzeEscapedFileWithUnsavedChangesThroughEmbeddedServer() throws Exception {
+    var dir = Files.createDirectories(analysisDir.resolve("(app)").resolve("@slot"));
+    var file = Files.createFile(dir.resolve("example.py"));
+    var indexedUri = file.toUri().toString();
+    var editorUri = indexedUri.replace("(app)", "%28app%29").replace("@slot", "%40slot");
+    didOpen(editorUri, "python", "def Foo():\n  pass # Empty\n");
+    awaitUntilAsserted(() -> assertThat(client.getDiagnostics(editorUri)).extracting(diagnostic -> diagnostic.getCode().getLeft()).contains("python:S1542"));
+
+    didChange(editorUri, "def foo():\n  toto = 0\n");
+    awaitUntilAsserted(() -> assertThat(client.getDiagnostics(editorUri)).extracting(diagnostic -> diagnostic.getCode().getLeft()).contains(PYTHON_S1481));
+    awaitUntilAsserted(() -> assertThat(client.embeddedServerPort).isPositive());
+    var body = new Gson().toJson(Map.of("fileAbsolutePaths", List.of(file.toString())));
+    var request = HttpRequest.newBuilder(URI.create("http://localhost:" + client.embeddedServerPort + "/sonarlint/api/analysis/files"))
+      .header("Origin", "http://localhost:" + client.embeddedServerPort)
+      .header("Content-Type", "application/json")
+      .POST(HttpRequest.BodyPublishers.ofString(body))
+      .build();
+    var response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+    assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+    assertThat(response.body()).contains(PYTHON_S1481);
+
+    didClose(editorUri);
+    awaitUntilAsserted(() -> assertThat(client.getDiagnostics(editorUri)).isEmpty());
+  }
+
+  @Test
   void analyzePythonFileWithDuplicatedStringOnOpen() throws Exception {
-    var uri = getUri("analyzePythonFileWithDuplicatedStringOnOpen.py", analysisDir);
+    var uri = getUri("@analyzePythonFileWithDuplicatedStringOnOpen.py", analysisDir);
+    var editorUri = uri.replace("@", "%40");
 
-    didOpen(uri, "python", "def foo():\n  print('/toto')\n  print('/toto')\n  print('/toto')\n");
+    didOpen(editorUri, "python", "def foo():\n  print('/toto')\n  print('/toto')\n  print('/toto')\n");
 
-    awaitUntilAsserted(() -> assertThat(client.getDiagnostics(uri))
+    awaitUntilAsserted(() -> assertThat(client.getDiagnostics(editorUri))
       .extracting(startLine(), startCharacter(), endLine(), endCharacter(), code(), Diagnostic::getSource, message(), Diagnostic::getSeverity)
       .containsExactly(
         tuple(1, 8, 1, 15, "python:S1192", "sonarqube", "Define a constant instead of duplicating this literal '/toto' 3 times. [+2 locations]", DiagnosticSeverity.Warning)));
 
-    var d = client.getDiagnostics(uri).get(0);
-    var codeActionParams = new CodeActionParams(new TextDocumentIdentifier(uri), d.getRange(), new CodeActionContext(List.of(d)));
+    var d = client.getDiagnostics(editorUri).get(0);
+    var codeActionParams = new CodeActionParams(new TextDocumentIdentifier(editorUri), d.getRange(), new CodeActionContext(List.of(d)));
     var codeActions = lsProxy.getTextDocumentService().codeAction(codeActionParams).get();
     assertThat(codeActions).hasSize(3);
     var allLocationsAction = codeActions.get(1).getRight();

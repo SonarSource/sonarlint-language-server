@@ -145,9 +145,9 @@ class ModuleEventsProcessorTest {
   void should_notify_backend_on_watched_files_change() {
     var backend = mock(BackendService.class);
     var events = List.of(
-      new FileEvent("file:///tmp/test1.py", FileChangeType.Created),
-      new FileEvent("file:///tmp/test2.py", FileChangeType.Changed),
-      new FileEvent("file:///tmp/test3.py", FileChangeType.Deleted));
+      new FileEvent("file:///C:/tmp/%40slot/test1.py", FileChangeType.Created),
+      new FileEvent("file:///C:/tmp/%40slot/test2.py", FileChangeType.Changed),
+      new FileEvent("file:///C:/tmp/%40slot/test3.py", FileChangeType.Deleted));
     when(backendServiceFacade.getBackendService()).thenReturn(backend);
 
     moduleEventsProcessor.didChangeWatchedFiles(events);
@@ -158,11 +158,11 @@ class ModuleEventsProcessorTest {
 
     verify(backend).updateFileSystem(addedFilesCaptor.capture(), changedFilesCaptor.capture(), deletedFilesCaptor.capture());
     assertThat(addedFilesCaptor.getValue()).hasSize(1);
-    assertThat(((ClientFileDto) addedFilesCaptor.getValue().get(0)).getUri()).hasToString("file:///tmp/test1.py");
+    assertThat(((ClientFileDto) addedFilesCaptor.getValue().get(0)).getUri()).hasToString("file:///C:/tmp/@slot/test1.py");
     assertThat(changedFilesCaptor.getValue()).hasSize(1);
-    assertThat(((ClientFileDto) changedFilesCaptor.getValue().get(0)).getUri()).hasToString("file:///tmp/test2.py");
+    assertThat(((ClientFileDto) changedFilesCaptor.getValue().get(0)).getUri()).hasToString("file:///C:/tmp/@slot/test2.py");
     assertThat(deletedFilesCaptor.getValue()).hasSize(1);
-    assertThat(deletedFilesCaptor.getValue().get(0)).hasToString("file:///tmp/test3.py");
+    assertThat(deletedFilesCaptor.getValue().get(0)).hasToString("file:///C:/tmp/@slot/test3.py");
   }
 
   @ParameterizedTest(name = "Should detect {0} as {1}")
