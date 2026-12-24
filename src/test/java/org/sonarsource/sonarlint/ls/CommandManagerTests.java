@@ -112,6 +112,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
@@ -255,6 +256,43 @@ class CommandManagerTests {
     assertThrows(CancellationException.class, () -> underTest.computeCodeActions(params, cancelled));
 
     verify(backendService, never()).checkChangeIssueStatusPermitted(any());
+  }
+
+  @Test
+  void codeActionsShouldStopCheckingPermissionsWhenRequestIsCancelledDuringDispatch() {
+    var params = codeActionParamsForBoundIssuesWithPendingChecks("XYZ", "ABC");
+    var check = new CompletableFuture<CheckStatusChangePermittedResponse>();
+    when(backendService.checkChangeIssueStatusPermitted(any())).thenReturn(check);
+    var cancelToken = cancelAfterFirstCheck();
+
+    assertThrows(CancellationException.class, () -> underTest.computeCodeActions(params, cancelToken));
+
+    verify(backendService).checkChangeIssueStatusPermitted(any());
+    assertThat(check).isCancelled();
+  }
+
+  @Test
+  void codeActionsShouldNotWaitForPermissionChecksWhenRequestIsCancelledBeforeTheWait() {
+    var params = codeActionParamsForBoundIssuesWithPendingChecks("XYZ");
+    var check = new CompletableFuture<CheckStatusChangePermittedResponse>();
+    when(backendService.checkChangeIssueStatusPermitted(any())).thenReturn(check);
+    var cancelToken = cancelAfterFirstCheck();
+
+    // Shorter than the 2s permission check timeout
+    assertTimeoutPreemptively(Duration.ofSeconds(1),
+      () -> assertThrows(CancellationException.class, () -> underTest.computeCodeActions(params, cancelToken)));
+
+    assertThat(check).isCancelled();
+  }
+
+  // Cancels the request as soon as the backend received the first permission check
+  private CancelChecker cancelAfterFirstCheck() {
+    return () -> {
+      if (mockingDetails(backendService).getInvocations().stream()
+        .anyMatch(invocation -> invocation.getMethod().getName().equals("checkChangeIssueStatusPermitted"))) {
+        throw new CancellationException();
+      }
+    };
   }
 
   private CodeActionParams codeActionParamsForBoundIssuesWithPendingChecks(String... ruleKeys) {

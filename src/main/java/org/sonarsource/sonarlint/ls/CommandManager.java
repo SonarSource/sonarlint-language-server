@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.stream.Collectors;
@@ -175,7 +176,7 @@ public class CommandManager {
     // Fan out per-diagnostic permission checks so their HTTP round-trips run concurrently
     // instead of serially blocking the LSP code action handler.
     cancelToken.checkCanceled();
-    var permissionChecks = launchPermissionChecks(sonarDiagnostics, params);
+    var permissionChecks = launchPermissionChecks(sonarDiagnostics, params, cancelToken);
 
     var codeActions = new ArrayList<Either<Command, CodeAction>>();
     for (var diagnostic : sonarDiagnostics) {
@@ -186,7 +187,7 @@ public class CommandManager {
   }
 
   private Map<Diagnostic, CompletableFuture<CheckStatusChangePermittedResponse>> launchPermissionChecks(
-    List<Diagnostic> sonarDiagnostics, CodeActionParams params) {
+    List<Diagnostic> sonarDiagnostics, CodeActionParams params, CancelChecker cancelToken) {
     var uri = toFileUri(params.getTextDocument().getUri());
     var binding = bindingManager.getBinding(uri);
     if (binding.isEmpty() || sonarDiagnostics.isEmpty()) {
@@ -197,16 +198,23 @@ public class CommandManager {
     var lookupUri = isNotebookCellUri ? openNotebooksCache.getNotebookUriFromCellUri(uri) : uri;
 
     var futures = new HashMap<Diagnostic, CompletableFuture<CheckStatusChangePermittedResponse>>();
-    for (var diagnostic : sonarDiagnostics) {
-      var finding = issuesCache.getIssueForDiagnostic(lookupUri, diagnostic)
-        .map(DelegatingFinding.class::cast)
-        .or(() -> securityHotspotsCache.getHotspotForDiagnostic(uri, diagnostic).map(DelegatingFinding.class::cast));
-      if (finding.isPresent() && finding.get().getIssueId() != null) {
-        var serverIssueKey = finding.get().getServerIssueKey();
-        var key = serverIssueKey == null ? finding.get().getIssueId().toString() : serverIssueKey;
-        futures.put(diagnostic, backendServiceFacade.getBackendService().checkChangeIssueStatusPermitted(
-          new CheckStatusChangePermittedParams(connectionId, key)));
+    try {
+      for (var diagnostic : sonarDiagnostics) {
+        cancelToken.checkCanceled();
+        var finding = issuesCache.getIssueForDiagnostic(lookupUri, diagnostic)
+          .map(DelegatingFinding.class::cast)
+          .or(() -> securityHotspotsCache.getHotspotForDiagnostic(uri, diagnostic).map(DelegatingFinding.class::cast));
+        if (finding.isPresent() && finding.get().getIssueId() != null) {
+          var serverIssueKey = finding.get().getServerIssueKey();
+          var key = serverIssueKey == null ? finding.get().getIssueId().toString() : serverIssueKey;
+          futures.put(diagnostic, backendServiceFacade.getBackendService().checkChangeIssueStatusPermitted(
+            new CheckStatusChangePermittedParams(connectionId, key)));
+        }
       }
+      cancelToken.checkCanceled();
+    } catch (CancellationException e) {
+      futures.values().forEach(check -> check.cancel(true));
+      throw e;
     }
     // One wait for the whole batch, because a wait for each check adds up to the timeout multiplied by the number of issues
     var allChecks = CompletableFuture.allOf(futures.values().toArray(CompletableFuture[]::new)).handle((done, error) -> true);
