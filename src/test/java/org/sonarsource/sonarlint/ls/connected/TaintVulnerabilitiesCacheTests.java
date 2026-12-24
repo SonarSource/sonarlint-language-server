@@ -149,7 +149,7 @@ class TaintVulnerabilitiesCacheTests {
     underTest.getTaintVulnerabilitiesPerFile().put(uri, new ArrayList<>(Arrays.asList(issue)));
     assertThat(underTest.getTaintVulnerabilityByKey("serverIssueKey")).hasValue(issue);
 
-    underTest.removeTaintIssue(uri.toString(), issueId.toString());
+    underTest.removeTaintIssue(uri, issueId.toString());
     assertThat(underTest.getTaintVulnerabilityByKey("serverIssueKey")).isEmpty();
 
 

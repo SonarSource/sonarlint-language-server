@@ -34,7 +34,6 @@ import org.sonarsource.sonarlint.ls.domain.TaintIssue;
 import org.sonarsource.sonarlint.ls.util.TextRangeUtils;
 
 import static java.util.Collections.emptyList;
-import static org.sonarsource.sonarlint.ls.util.URIUtils.toFileUri;
 import static org.sonarsource.sonarlint.ls.util.Utils.buildMessageWithPluralizedSuffix;
 
 public class TaintVulnerabilitiesCache {
@@ -102,8 +101,7 @@ public class TaintVulnerabilitiesCache {
     taintVulnerabilitiesPerFile.get(fileUri).add(taintIssue);
   }
 
-  public void removeTaintIssue(String fileUriStr, String key) {
-    var fileUri = toFileUri(fileUriStr);
+  public void removeTaintIssue(URI fileUri, String key) {
     var issues = taintVulnerabilitiesPerFile.get(fileUri);
     if (issues != null) {
       var issueToRemove = issues.stream().filter(taintIssue -> taintIssue.getSonarServerKey().equals(key) || taintIssue.getId().toString().equals(key)).findFirst();

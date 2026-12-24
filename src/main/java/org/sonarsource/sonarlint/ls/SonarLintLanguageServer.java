@@ -263,7 +263,7 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
     vsCodeClient.setBackendServiceFacade(backendServiceFacade);
     this.workspaceFoldersManager = new WorkspaceFoldersManager(lsLogOutput);
     this.diagnosticPublisher = new DiagnosticPublisher(client, taintVulnerabilitiesCache, issuesCache,
-      securityHotspotsCache, openNotebooksCache, dependencyRisksCache);
+      securityHotspotsCache, openNotebooksCache, dependencyRisksCache, openFilesCache);
     vsCodeClient.setDiagnosticPublisher(diagnosticPublisher);
     this.settingsManager = new SettingsManager(this.client, this.workspaceFoldersManager, backendServiceFacade, lsLogOutput);
     vsCodeClient.setSettingsManager(settingsManager);
@@ -483,14 +483,15 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
 
   @Override
   public void didOpen(DidOpenTextDocumentParams params) {
-    var uri = toFileUri(params.getTextDocument().getUri());
-    client.isOpenInEditor(params.getTextDocument().getUri()).thenAccept(isOpen -> {
+    var document = params.getTextDocument();
+    var uri = toFileUri(document.getUri());
+    client.isOpenInEditor(document.getUri()).thenAccept(isOpen -> {
       if (Boolean.TRUE.equals(isOpen)) {
         if (openNotebooksCache.isNotebook(uri)) {
           lsLogOutput.debug(String.format("Skipping text document analysis of notebook \"%s\"", uri));
           return;
         }
-        var file = openFilesCache.didOpen(uri, params.getTextDocument().getLanguageId(), params.getTextDocument().getText(), params.getTextDocument().getVersion());
+        var file = openFilesCache.didOpen(uri, document.getUri(), document.getLanguageId(), document.getText(), document.getVersion());
         CompletableFutures.computeAsync(cancelChecker -> {
           moduleEventsProcessor.notifyBackendWithFileLanguageAndContent(file);
           var configScopeId = configurationScopeManager.resolveConfigScopeId(uri);
@@ -522,11 +523,11 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
   @Override
   public void didClose(DidCloseTextDocumentParams params) {
     var uri = toFileUri(params.getTextDocument().getUri());
-    openFilesCache.didClose(uri);
     javaConfigCache.didClose(uri);
     issuesCache.clear(uri);
     securityHotspotsCache.clear(uri);
     diagnosticPublisher.publishDiagnostics(uri, false);
+    openFilesCache.didClose(uri);
     var configScopeId = configurationScopeManager.resolveConfigScopeId(uri);
     backendServiceFacade.getBackendService().didCloseFile(configScopeId, uri);
   }
@@ -994,12 +995,13 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
     var coreParams = new org.sonarsource.sonarlint.core.rpc.protocol.backend.issue.ChangeIssueStatusParams(
       params.getConfigurationScopeId(), Objects.requireNonNull(params.getIssueId()), EnumLabelsMapper.resolutionStatusFromLabel(params.getNewStatus()), params.isTaintIssue());
     return backendServiceFacade.getBackendService().changeIssueStatus(coreParams).thenAccept(nothing -> {
+      var fileUri = toFileUri(params.getFileUri());
       var key = params.getIssueId();
       if (!params.isTaintIssue()) {
-        issuesCache.removeFindingWithServerKey(params.getFileUri(), key);
+        issuesCache.removeFindingWithServerKey(fileUri, key);
       }
 
-      diagnosticPublisher.publishDiagnostics(toFileUri(params.getFileUri()), false);
+      diagnosticPublisher.publishDiagnostics(fileUri, false);
       client.showMessage(new MessageParams(MessageType.Info, "Issue status was changed"));
     }).exceptionally(t -> {
       lsLogOutput.errorWithStackTrace("Error changing issue status", t);
@@ -1046,7 +1048,7 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
   @Override
   public CompletableFuture<SonarLintExtendedLanguageClient.ShowRuleDescriptionParams> getHotspotDetails(ShowHotspotRuleDescriptionParams params) {
     var fileUri = params.fileUri;
-    return commandManager.getFindingDetails(fileUri, params.getHotspotId());
+    return commandManager.getFindingDetails(toFileUri(fileUri), params.getHotspotId());
   }
 
   @Override
@@ -1061,9 +1063,9 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
     return backendServiceFacade.getBackendService().changeHotspotStatus(coreParams).thenAccept(nothing -> {
       var key = params.getHotspotKey();
       if (hotspotStatus != HotspotStatus.TO_REVIEW && hotspotStatus != HotspotStatus.ACKNOWLEDGED) {
-        securityHotspotsCache.removeFindingWithServerKey(params.getFileUri(), key);
+        securityHotspotsCache.removeFindingWithServerKey(fileUri, key);
       } else {
-        securityHotspotsCache.updateHotspotStatus(params.getFileUri(), key, hotspotStatus);
+        securityHotspotsCache.updateHotspotStatus(fileUri, key, hotspotStatus);
       }
       diagnosticPublisher.publishHotspots(fileUri);
       client.showMessage(new MessageParams(MessageType.Info, "Hotspot status was changed"));
@@ -1085,7 +1087,7 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
     var checkStatusChangePermittedParams = new CheckStatusChangePermittedParams(connectionId, params.getHotspotKey());
     return backendServiceFacade.getBackendService().getAllowedHotspotStatuses(checkStatusChangePermittedParams).thenApply(r -> {
       var delegatingHotspot = securityHotspotsCache
-        .findHotspotPerId(params.getFileUri(), params.getHotspotKey()).get().getValue();
+        .findHotspotPerId(toFileUri(params.getFileUri()), params.getHotspotKey()).get().getValue();
       var reviewStatus = delegatingHotspot.getStatus();
       var statuses = r.getAllowedStatuses().stream().filter(s -> s != reviewStatus)
         .map(Enum::name).toList();
@@ -1139,7 +1141,7 @@ public class SonarLintLanguageServer implements SonarLintExtendedLanguageServer,
     } else {
       var document = requireNonNull(params.textDocument());
       documentUri = toFileUri(document.getUri());
-      versionedOpenFile = openFilesCache.didOpen(documentUri, document.getLanguageId(), document.getText(), document.getVersion());
+      versionedOpenFile = openFilesCache.didOpen(documentUri, document.getUri(), document.getLanguageId(), document.getText(), document.getVersion());
     }
     if (versionedOpenFile != null) {
       var configScopeId = configurationScopeManager.findConfigScopeId(documentUri);

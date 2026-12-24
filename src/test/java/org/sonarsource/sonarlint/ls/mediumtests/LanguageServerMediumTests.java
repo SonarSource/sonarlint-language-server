@@ -453,10 +453,10 @@ class LanguageServerMediumTests extends AbstractLanguageServerMediumTests {
     var indexedUri = file.toUri().toString();
     var editorUri = indexedUri.replace("(app)", "%28app%29").replace("@slot", "%40slot");
     didOpen(editorUri, "python", "def Foo():\n  pass # Empty\n");
-    awaitUntilAsserted(() -> assertThat(client.getDiagnostics(indexedUri)).extracting(diagnostic -> diagnostic.getCode().getLeft()).contains("python:S1542"));
+    awaitUntilAsserted(() -> assertThat(client.getDiagnostics(editorUri)).extracting(diagnostic -> diagnostic.getCode().getLeft()).contains("python:S1542"));
 
     didChange(editorUri, "def foo():\n  toto = 0\n");
-    awaitUntilAsserted(() -> assertThat(client.getDiagnostics(indexedUri)).extracting(diagnostic -> diagnostic.getCode().getLeft()).contains(PYTHON_S1481));
+    awaitUntilAsserted(() -> assertThat(client.getDiagnostics(editorUri)).extracting(diagnostic -> diagnostic.getCode().getLeft()).contains(PYTHON_S1481));
     awaitUntilAsserted(() -> assertThat(client.embeddedServerPort).isPositive());
     var body = new Gson().toJson(Map.of("fileAbsolutePaths", List.of(file.toString())));
     var request = HttpRequest.newBuilder(URI.create("http://localhost:" + client.embeddedServerPort + "/sonarlint/api/analysis/files"))
@@ -469,7 +469,7 @@ class LanguageServerMediumTests extends AbstractLanguageServerMediumTests {
     assertThat(response.body()).contains(PYTHON_S1481);
 
     didClose(editorUri);
-    awaitUntilAsserted(() -> assertThat(client.getDiagnostics(indexedUri)).isEmpty());
+    awaitUntilAsserted(() -> assertThat(client.getDiagnostics(editorUri)).isEmpty());
   }
 
   @Test
@@ -479,12 +479,12 @@ class LanguageServerMediumTests extends AbstractLanguageServerMediumTests {
 
     didOpen(editorUri, "python", "def foo():\n  print('/toto')\n  print('/toto')\n  print('/toto')\n");
 
-    awaitUntilAsserted(() -> assertThat(client.getDiagnostics(uri))
+    awaitUntilAsserted(() -> assertThat(client.getDiagnostics(editorUri))
       .extracting(startLine(), startCharacter(), endLine(), endCharacter(), code(), Diagnostic::getSource, message(), Diagnostic::getSeverity)
       .containsExactly(
         tuple(1, 8, 1, 15, "python:S1192", "sonarqube", "Define a constant instead of duplicating this literal '/toto' 3 times. [+2 locations]", DiagnosticSeverity.Warning)));
 
-    var d = client.getDiagnostics(uri).get(0);
+    var d = client.getDiagnostics(editorUri).get(0);
     var codeActionParams = new CodeActionParams(new TextDocumentIdentifier(editorUri), d.getRange(), new CodeActionContext(List.of(d)));
     var codeActions = lsProxy.getTextDocumentService().codeAction(codeActionParams).get();
     assertThat(codeActions).hasSize(3);

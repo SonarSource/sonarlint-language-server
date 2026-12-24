@@ -81,7 +81,7 @@ public class ForcedAnalysisCoordinator implements WorkspaceSettingsChangeListene
     if (!settingsManager.getCurrentSettings().isAutomaticAnalysis()) {
       return;
     }
-    var uriStrings = files.stream().map(it -> it.getUri().toString()).toList();
+    var uriStrings = files.stream().map(VersionedOpenFile::getEditorUri).toList();
     var fileUrisParams = new SonarLintExtendedLanguageClient.FileUrisParams(uriStrings);
     client.filterOutExcludedFiles(fileUrisParams)
       .thenAccept(notIgnoredFileUris -> {

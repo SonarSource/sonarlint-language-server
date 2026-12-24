@@ -355,8 +355,8 @@ public class CommandManager {
       });
   }
 
-  public CompletableFuture<ShowRuleDescriptionParams> getFindingDetails(String fileUri, String issueKey) {
-    var configScopeId = scopeManager.resolveConfigScopeId(toFileUri(fileUri));
+  public CompletableFuture<ShowRuleDescriptionParams> getFindingDetails(URI fileUri, String issueKey) {
+    var configScopeId = scopeManager.resolveConfigScopeId(fileUri);
 
     return backendServiceFacade.getBackendService().getEffectiveIssueDetails(configScopeId, UUID.fromString(issueKey))
       .thenApply(detailsResponse -> createShowRuleDescriptionParams(detailsResponse.getDetails()))
@@ -368,8 +368,8 @@ public class CommandManager {
       });
   }
 
-  public CompletableFuture<ShowRuleDescriptionParams> getEffectiveRuleDetails(String fileUri, String ruleKey) {
-    var configScopeId = scopeManager.resolveConfigScopeId(toFileUri(fileUri));
+  public CompletableFuture<ShowRuleDescriptionParams> getEffectiveRuleDetails(URI fileUri, String ruleKey) {
+    var configScopeId = scopeManager.resolveConfigScopeId(fileUri);
 
     return backendServiceFacade.getBackendService().getEffectiveRuleDetails(configScopeId, ruleKey, "")
       .thenApply(detailsResponse -> {
@@ -518,7 +518,7 @@ public class CommandManager {
   private void handleShowIssueDetailsFromCodeActionCommand(ExecuteCommandParams params) {
     var issueKey = getAsString(params.getArguments().get(0));
     var fileUri = getAsString(params.getArguments().get(1));
-    getFindingDetails(fileUri, issueKey)
+    getFindingDetails(toFileUri(fileUri), issueKey)
       .thenAccept(client::showRuleDescription);
   }
 
@@ -526,7 +526,7 @@ public class CommandManager {
   private void handleShowRuleDescriptionCommand(ExecuteCommandParams params) {
     var ruleKey = getAsString(params.getArguments().get(0));
     var fileUri = getAsString(params.getArguments().get(1));
-    getEffectiveRuleDetails(fileUri, ruleKey)
+    getEffectiveRuleDetails(toFileUri(fileUri), ruleKey)
       .thenAccept(client::showRuleDescription);
   }
 

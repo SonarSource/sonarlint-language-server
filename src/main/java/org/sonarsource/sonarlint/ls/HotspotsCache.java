@@ -35,7 +35,6 @@ import org.sonarsource.sonarlint.core.rpc.protocol.client.hotspot.RaisedHotspotD
 import org.sonarsource.sonarlint.ls.connected.DelegatingHotspot;
 import org.sonarsource.sonarlint.ls.file.VersionedOpenFile;
 
-import static org.sonarsource.sonarlint.ls.util.URIUtils.toFileUri;
 import static org.sonarsource.sonarlint.ls.util.Utils.isDelegatingIssueWithServerIssueKey;
 
 public class HotspotsCache {
@@ -70,8 +69,7 @@ public class HotspotsCache {
     });
   }
 
-  public void removeFindingWithServerKey(String fileUriStr, String key) {
-    var fileUri = toFileUri(fileUriStr);
+  public void removeFindingWithServerKey(URI fileUri, String key) {
     var hotspots = hotspotsPerIdPerFileURI.get(fileUri);
     if (hotspots != null) {
       var first = hotspots.entrySet()
@@ -87,8 +85,7 @@ public class HotspotsCache {
     return key.equals(findingDto.getIssueId().toString());
   }
 
-  public Optional<Map.Entry<String, RaisedHotspotDto>> findHotspotPerId(String fileUriStr, String serverIssueKey) {
-    var fileUri = toFileUri(fileUriStr);
+  public Optional<Map.Entry<String, RaisedHotspotDto>> findHotspotPerId(URI fileUri, String serverIssueKey) {
     var hotspots = hotspotsPerIdPerFileURI.get(fileUri);
     if (hotspots != null) {
       return hotspots.entrySet()
@@ -100,11 +97,10 @@ public class HotspotsCache {
     return Optional.empty();
   }
 
-  public void updateHotspotStatus(String fileUriStr, String serverIssueKey, HotspotStatus newStatus) {
-    var hotspotPerId = findHotspotPerId(fileUriStr, serverIssueKey);
+  public void updateHotspotStatus(URI fileUri, String serverIssueKey, HotspotStatus newStatus) {
+    var hotspotPerId = findHotspotPerId(fileUri, serverIssueKey);
     if (hotspotPerId.isPresent()) {
       var raisedFindings = hotspotPerId.get().getValue();
-      var fileUri = toFileUri(fileUriStr);
       var delegatingHotspot = new DelegatingHotspot(raisedFindings, fileUri, raisedFindings.getStatus(), raisedFindings.getVulnerabilityProbability());
       var clonedDelegatingHotspot = delegatingHotspot.cloneWithNewStatus(newStatus);
       var hotspotsByKey = hotspotsPerIdPerFileURI.get(fileUri);
