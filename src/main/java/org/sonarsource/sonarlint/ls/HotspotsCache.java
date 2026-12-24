@@ -69,8 +69,7 @@ public class HotspotsCache {
     });
   }
 
-  public void removeFindingWithServerKey(String fileUriStr, String key) {
-    var fileUri = URI.create(fileUriStr);
+  public void removeFindingWithServerKey(URI fileUri, String key) {
     var hotspots = hotspotsPerIdPerFileURI.get(fileUri);
     if (hotspots != null) {
       var first = hotspots.entrySet()
@@ -86,8 +85,7 @@ public class HotspotsCache {
     return key.equals(findingDto.getIssueId().toString());
   }
 
-  public Optional<Map.Entry<String, RaisedHotspotDto>> findHotspotPerId(String fileUriStr, String serverIssueKey) {
-    var fileUri = URI.create(fileUriStr);
+  public Optional<Map.Entry<String, RaisedHotspotDto>> findHotspotPerId(URI fileUri, String serverIssueKey) {
     var hotspots = hotspotsPerIdPerFileURI.get(fileUri);
     if (hotspots != null) {
       return hotspots.entrySet()
@@ -99,13 +97,13 @@ public class HotspotsCache {
     return Optional.empty();
   }
 
-  public void updateHotspotStatus(String fileUriStr, String serverIssueKey, HotspotStatus newStatus) {
-    var hotspotPerId = findHotspotPerId(fileUriStr, serverIssueKey);
+  public void updateHotspotStatus(URI fileUri, String serverIssueKey, HotspotStatus newStatus) {
+    var hotspotPerId = findHotspotPerId(fileUri, serverIssueKey);
     if (hotspotPerId.isPresent()) {
       var raisedFindings = hotspotPerId.get().getValue();
-      var delegatingHotspot = new DelegatingHotspot(raisedFindings, URI.create(fileUriStr), raisedFindings.getStatus(), raisedFindings.getVulnerabilityProbability());
+      var delegatingHotspot = new DelegatingHotspot(raisedFindings, fileUri, raisedFindings.getStatus(), raisedFindings.getVulnerabilityProbability());
       var clonedDelegatingHotspot = delegatingHotspot.cloneWithNewStatus(newStatus);
-      var hotspotsByKey = hotspotsPerIdPerFileURI.get(URI.create(fileUriStr));
+      var hotspotsByKey = hotspotsPerIdPerFileURI.get(fileUri);
       if (hotspotsByKey != null) {
         hotspotsByKey.put(hotspotPerId.get().getKey(), clonedDelegatingHotspot);
       }

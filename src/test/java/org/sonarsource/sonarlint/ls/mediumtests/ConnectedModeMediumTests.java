@@ -267,19 +267,24 @@ class ConnectedModeMediumTests extends AbstractLanguageServerMediumTests {
 
   @Test
   void analysisConnected_find_hotspot() {
-    var analyzedFileName = "analysisConnected_find_hotspot.py";
+    var analyzedFileName = "(app)@slot.py";
     mockNoIssuesNoHotspotsForProject();
 
     addConfigScope(folder1BaseDir.toUri().toString());
     var uriInFolder = folder1BaseDir.resolve(analyzedFileName).toUri().toString();
-    didOpen(uriInFolder, "python", "IP_ADDRESS = '12.34.56.78'\n");
+    var editorUri = uriInFolder.replace("(app)@slot", "%28app%29%40slot");
+    didOpen(editorUri, "python", "IP_ADDRESS = '12.34.56.78'\n");
 
-    awaitUntilAsserted(() -> assertThat(client.getHotspots(uriInFolder))
+    awaitUntilAsserted(() -> assertThat(client.getHotspots(editorUri))
       .extracting(startLine(), startCharacter(), endLine(), endCharacter(), code(), Diagnostic::getSource, message(),
         Diagnostic::getSeverity)
       .containsExactly(
         tuple(0, 13, 0, 26, PYTHON_S1313, "local-hotspot", "Make sure using this hardcoded IP address \"12.34.56.78\" is safe here.",
           DiagnosticSeverity.Information)));
+    assertThat(client.hotspots).doesNotContainKey(uriInFolder);
+
+    didClose(editorUri);
+    awaitUntilAsserted(() -> assertThat(client.getHotspots(editorUri)).isEmpty());
   }
 
   @Test

@@ -28,12 +28,29 @@ import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.sonarsource.sonarlint.ls.util.URIUtils.getFullFileUriFromFragments;
 import static org.sonarsource.sonarlint.ls.util.URIUtils.uriStringWithTrailingSlash;
 
 class URIUtilsTest {
+
+  @Test
+  void should_use_the_workspace_index_uri_for_escaped_files() {
+    var path = Path.of("(app)", "@slot", "a b%40.py").toAbsolutePath();
+    var escaped = path.toUri().toString().replace("(app)", "%28app%29").replace("@slot", "%40slot");
+
+    assertThat(URIUtils.toFileUri(escaped)).isEqualTo(path.toUri());
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {
+    "untitled:/%40slot", "file:%40slot", "file://host/%40slot", "file:///a%00b", "file:///a%40b?q", "file:///a%40b#fragment"
+  })
+  void should_preserve_non_local_or_invalid_file_identifiers(String value) {
+    assertThat(URIUtils.toFileUri(value)).hasToString(value);
+  }
 
   @Test
   void shouldAddTrailingSlash() {

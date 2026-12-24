@@ -55,6 +55,7 @@ import org.sonarsource.sonarlint.ls.connected.DependencyRisksCache;
 import org.sonarsource.sonarlint.ls.connected.TaintVulnerabilitiesCache;
 import org.sonarsource.sonarlint.ls.domain.DependencyRisk;
 import org.sonarsource.sonarlint.ls.notebooks.DelegatingCellIssue;
+import org.sonarsource.sonarlint.ls.file.OpenFilesCache;
 import org.sonarsource.sonarlint.ls.notebooks.OpenNotebooksCache;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -82,7 +83,7 @@ class DiagnosticPublisherTests {
     languageClient = mock(SonarLintExtendedLanguageClient.class);
     dependencyRisksCache = new DependencyRisksCache();
     underTest = new DiagnosticPublisher(languageClient, new TaintVulnerabilitiesCache(), issuesCache, hotspotsCache,
-      mock(OpenNotebooksCache.class), dependencyRisksCache);
+      mock(OpenNotebooksCache.class), dependencyRisksCache, mock(OpenFilesCache.class));
   }
 
   @Test

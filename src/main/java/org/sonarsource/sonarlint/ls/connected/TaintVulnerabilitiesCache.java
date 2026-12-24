@@ -101,8 +101,7 @@ public class TaintVulnerabilitiesCache {
     taintVulnerabilitiesPerFile.get(fileUri).add(taintIssue);
   }
 
-  public void removeTaintIssue(String fileUriStr, String key) {
-    var fileUri = URI.create(fileUriStr);
+  public void removeTaintIssue(URI fileUri, String key) {
     var issues = taintVulnerabilitiesPerFile.get(fileUri);
     if (issues != null) {
       var issueToRemove = issues.stream().filter(taintIssue -> taintIssue.getSonarServerKey().equals(key) || taintIssue.getId().toString().equals(key)).findFirst();
