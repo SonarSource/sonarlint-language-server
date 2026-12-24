@@ -45,6 +45,7 @@ import org.sonarsource.sonarlint.ls.settings.WorkspaceFolderSettings;
 import org.sonarsource.sonarlint.ls.util.Utils;
 
 import static org.sonarsource.sonarlint.ls.backend.BackendService.ROOT_CONFIGURATION_SCOPE;
+import static org.sonarsource.sonarlint.ls.util.URIUtils.toFileUri;
 
 public class ModuleEventsProcessor {
 
@@ -78,7 +79,7 @@ public class ModuleEventsProcessor {
     List<ClientFileDto> addedFiles = new ArrayList<>();
     List<ClientFileDto> changedFiles = new ArrayList<>();
     changes.forEach(event -> {
-      var fileUri = URI.create(event.getUri());
+      var fileUri = toFileUri(event.getUri());
       if (event.getType() == FileChangeType.Deleted) {
         deletedFileUris.add(fileUri);
       } else {

@@ -41,7 +41,11 @@ public class OpenFilesCache {
   }
 
   public VersionedOpenFile didOpen(URI fileUri, String languageId, String fileContent, int version) {
-    var file = new VersionedOpenFile(fileUri, languageId, version, fileContent);
+    return didOpen(fileUri, fileUri.toString(), languageId, fileContent, version);
+  }
+
+  public VersionedOpenFile didOpen(URI fileUri, String editorUri, String languageId, String fileContent, int version) {
+    var file = new VersionedOpenFile(fileUri, editorUri, languageId, version, fileContent);
     openFilesPerFileURI.put(fileUri, file);
     return file;
   }
@@ -50,7 +54,7 @@ public class OpenFilesCache {
     if (!openFilesPerFileURI.containsKey(fileUri)) {
       lsLogOutput.warn(format("Illegal state. File \"%s\" is reported changed but we missed the open notification", fileUri));
     }
-    openFilesPerFileURI.computeIfPresent(fileUri, (uri, previous) -> new VersionedOpenFile(uri, previous.getLanguageId(), version, fileContent));
+    openFilesPerFileURI.computeIfPresent(fileUri, (uri, previous) -> new VersionedOpenFile(uri, previous.getEditorUri(), previous.getLanguageId(), version, fileContent));
   }
 
   public void didClose(URI fileUri) {

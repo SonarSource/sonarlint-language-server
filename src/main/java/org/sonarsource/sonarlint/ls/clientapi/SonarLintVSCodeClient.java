@@ -511,7 +511,7 @@ public class SonarLintVSCodeClient implements SonarLintRpcClientDelegate {
     taintVulnerabilitiesCache.getTaintVulnerabilitiesPerFile().values().stream().flatMap(Collection::stream)
       .filter(taintIssue -> closedTaintVulnerabilityIds.contains(taintIssue.getId()))
       .forEach(taintIssue -> taintVulnerabilitiesCache.removeTaintIssue(
-        getFullFileUriFromFragments(folderUri, taintIssue.getIdeFilePath()).toString(), taintIssue.getSonarServerKey()));
+        getFullFileUriFromFragments(folderUri, taintIssue.getIdeFilePath()), taintIssue.getSonarServerKey()));
 
     bindingManager.getBinding(URI.create(folderUri))
       .map(binding -> Objects.requireNonNull(bindingManager.getServerConnectionSettingsFor(binding.connectionId())).isSonarCloudAlias())
@@ -547,7 +547,7 @@ public class SonarLintVSCodeClient implements SonarLintRpcClientDelegate {
       if (existingTaintVulnerabilitiesPerFile.containsKey(fileUri)) {
         updates.forEach(dto -> {
           if (taintVulnerabilitiesCache.getTaintVulnerabilityByKey(dto.getSonarServerKey()).isPresent()) {
-            taintVulnerabilitiesCache.removeTaintIssue(fileUri.toString(), dto.getSonarServerKey());
+            taintVulnerabilitiesCache.removeTaintIssue(fileUri, dto.getSonarServerKey());
           }
           if (!dto.isResolved()) {
             taintVulnerabilitiesCache.add(fileUri, new TaintIssue(dto, folderUri, isSonarCloud));
