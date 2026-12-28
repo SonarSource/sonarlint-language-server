@@ -17,7 +17,7 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-package org.sonarsource.sonarlint.ls.mediumtests;
+package org.sonarsource.sonarlint.ls.integrationtests;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -39,7 +39,7 @@ import static org.awaitility.Awaitility.await;
 /**
  * Changing the enabled languages affects every later analysis, so these tests run against their own language server.
  */
-class EnabledLanguagesMediumTests extends AbstractLanguageServerMediumTests {
+class EnabledLanguagesIntegrationTests extends AbstractLanguageServerIntegrationTests {
 
   private static Path analysisDir;
 

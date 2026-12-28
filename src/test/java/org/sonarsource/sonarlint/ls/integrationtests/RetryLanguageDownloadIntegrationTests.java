@@ -17,7 +17,7 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-package org.sonarsource.sonarlint.ls.mediumtests;
+package org.sonarsource.sonarlint.ls.integrationtests;
 
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetAddress;
@@ -41,7 +41,7 @@ import static org.awaitility.Awaitility.await;
  * Stands in for binaries.sonarsource.com so the on-demand download of the CFamily analyzer, which the test environment
  * does not bundle, fails. The retry request then has to bring the language back to the downloading state.
  */
-class RetryLanguageDownloadMediumTests extends AbstractLanguageServerMediumTests {
+class RetryLanguageDownloadIntegrationTests extends AbstractLanguageServerIntegrationTests {
 
   private static final String ON_DEMAND_URL_PROPERTY = "sonarlint.ondemand.url";
 
