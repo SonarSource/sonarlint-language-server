@@ -47,11 +47,13 @@ Building
 
 To build sources locally follow these instructions.
 
-### Build and Run Unit Tests
+### Build and Run Unit and Integration Tests
 
 Execute from project base directory:
 
     mvn verify
+
+The integration tests in the `integrationtests` package run the language server with a fake LSP client.
 
 License
 -------

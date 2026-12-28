@@ -34,7 +34,7 @@ import org.sonarsource.sonarlint.core.rpc.protocol.common.Language;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// The medium tests use LSP4J on both ends: they round-trip ordinals silently, so the wire format is checked here
+// The integration tests use LSP4J on both ends: they round-trip ordinals silently, so the wire format is checked here
 class EnumNameSerializerTests {
 
   // same Gson as the one of the language server launcher

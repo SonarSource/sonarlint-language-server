@@ -17,7 +17,7 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-package org.sonarsource.sonarlint.ls.mediumtests;
+package org.sonarsource.sonarlint.ls.integrationtests;
 
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
@@ -27,7 +27,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * Stands in for binaries.sonarsource.com in the medium tests: it serves the real artifacts that the build downloaded into
+ * Stands in for binaries.sonarsource.com in the integration tests: it serves the real artifacts that the build downloaded into
  * {@code target/ondemand}, under the same paths as on binaries. SonarLint Core checks every download against the hashes and
  * signatures it bundles, so these have to be the genuine files. Any other path is redirected to the real binaries, so the
  * tests that download other analyzers are not affected. The base URL goes into the JVM-wide {@value #URL_PROPERTY} property
