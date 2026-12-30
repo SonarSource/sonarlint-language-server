@@ -40,7 +40,6 @@ mvn test -Dtest=UtilsTests              # one test class
 
 ## Tests
 
-Default to an integration test that drives the server over LSP, in `src/test/java/org/sonarsource/sonarlint/ls/integrationtests/`.
 Read `docs/testing.md` before writing or changing tests.
 
 ## Editing constraints
@@ -54,4 +53,3 @@ Read `docs/testing.md` before writing or changing tests.
 
 `docs/` describes the repository as it is now. Read `docs/documentation-conventions.md` before editing it.
 Update the affected doc in the same change as the code. Start from `docs/index.md`.
-Testing practices are in `docs/testing.md`.
