@@ -44,9 +44,6 @@ Read `docs/testing.md` before writing or changing tests.
 
 ## Editing constraints
 
-- When changing `sonarlint.core.version` in `pom.xml`, keep `sonarlint.omnisharp.plugin.version` and `sonar.csharp.version`
-  equal to the versions that SonarLint Core downloads (its `ondemand/plugins.properties`): the integration tests serve these
-  files and SonarLint Core checks their hashes and signatures.
 - Marketing maintains the `sonar-marketing` section of `README.md`: consult them before changing its wording.
 
 ## Documentation
